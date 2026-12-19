@@ -3,7 +3,7 @@ import { grade } from '../core/grade';
 import { finishSession, nextGoal, type SessionSummary } from '../core/rewards';
 import { Sfx } from '../core/sfx';
 import { speak, stopSpeech } from '../core/speech';
-import { cardOf, choicesFor, demoteToChoice, exerciseFor, record, recordFlash, isWeak, type ExerciseKind, type FlashRating } from '../core/srs';
+import { cardOf, choicesFor, demoteToChoice, hitsToFlash, exerciseFor, record, recordFlash, isWeak, type ExerciseKind, type FlashRating } from '../core/srs';
 import { answerForSpeech } from '../core/speechText';
 import { Store, type Card } from '../core/store';
 import type { Question } from '../data/questions';
@@ -113,10 +113,23 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     const pane = h('div', { class: 'pane' });
     screen.appendChild(pane);
     if (item.attempts > 0) pane.appendChild(h('p', { class: 'eyebrow retry' }, L('🔁 Otra vez — ¡ahora sí!', '🔁 Again — you’ve got this!')));
+    else if (kind === 'choice') pane.appendChild(progressTag(item));
     if (cfg.drill && item.okRow > 0) pane.appendChild(h('p', { class: 'eyebrow' }, L(`Acierto ${item.okRow} de ${DRILL_TARGET} seguidos`, `${item.okRow} of ${DRILL_TARGET} in a row`)));
     if (kind === 'choice') choiceExercise(pane, item);
     else if (kind === 'typed') typedExercise(pane, item);
     else flashExercise(pane, item);
+  }
+
+  /** Etiqueta: si es nueva o repaso, y cuánto falta para pasar a flashcard. */
+  function progressTag(item: Item): HTMLElement {
+    const c = cardOf(item.q.n);
+    if (!c) return h('p', { class: 'tag-line new' }, L('✨ Nueva', '✨ New'));
+    const left = hitsToFlash(item.q.n);
+    const flashMode = Store.get().settings.answerMode === 'auto';
+    const dots = h('span', { class: 'dots' }, [0, 1, 2].map((i) => h('i', { class: i < 3 - left ? 'on' : '' })));
+    return h('p', { class: 'tag-line review' },
+      L('🔁 Repaso', '🔁 Review'),
+      flashMode && left > 0 ? h('span', null, dots, L(` ${left === 1 ? 'falta 1 acierto' : `faltan ${left} aciertos`} para flashcard`, ` ${left} more for flashcard`)) : null);
   }
 
   function choiceExercise(pane: HTMLElement, item: Item) {

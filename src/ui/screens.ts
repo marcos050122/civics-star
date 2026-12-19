@@ -67,7 +67,12 @@ export function homeScreen(root: HTMLElement, go: Go): void {
       ),
       h('button', { class: 'btn primary huge', onclick: () => go('practice') },
         h('span', null, L('▶ Práctica del día', '▶ Daily practice')),
-        h('small', null, st.due ? L(`${st.due} para repasar hoy`, `${st.due} due today`) : st.fresh ? L('Aprende preguntas nuevas', 'Learn new questions') : L('Repaso libre', 'Free review')),
+        h('small', null, (() => {
+          const { questions, fresh } = buildDailySession();
+          const rev = questions.length - fresh.size;
+          if (!rev) return L(`${fresh.size} preguntas nuevas`, `${fresh.size} new questions`);
+          return fresh.size ? L(`${rev} repasos + ${fresh.size} nuevas`, `${rev} reviews + ${fresh.size} new`) : L(`${rev} repasos`, `${rev} reviews`);
+        })()),
       ),
       pendingRelease()
         ? h('button', { class: 'notice', onclick: () => showAppUpdate(pendingRelease()!) }, L(`⬇️ Hay una versión nueva de Civics Star (${pendingRelease()!.version}). Tócame para instalarla.`, `⬇️ New Civics Star version (${pendingRelease()!.version}). Tap to install.`))

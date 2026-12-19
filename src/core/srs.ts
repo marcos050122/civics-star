@@ -41,6 +41,7 @@ export function cardOf(n: number): Card | undefined {
 export function record(n: number, correct: boolean, kind: ExerciseKind, now = Date.now(), easy = false): Card {
   const save = Store.get();
   const c = save.cards[n] ?? newCard();
+  const prevLast = c.last;
   c.seen += 1;
   c.last = now;
   if (correct) {
@@ -49,7 +50,10 @@ export function record(n: number, correct: boolean, kind: ExerciseKind, now = Da
     c.fmiss = 0;
     // "muy bien" en flashcard salta una caja más
     const step = easy && kind === 'flash' ? 2 : 1;
-    if (c.box < MAX_BOX[kind]) c.box = Math.min(MAX_BOX[kind], c.box + step);
+    // repaso adelantado (aún no tocaba): en la fase con opciones sube si pasaron
+    // 10 min desde la última vez; ya en flashcard solo sube con "muy bien"
+    const early = c.seen > 1 && now < c.due && !(easy && kind === 'flash') && (c.box >= KNOWN_BOX || now - prevLast < INTERVALS[1]);
+    if (!early && c.box < MAX_BOX[kind]) c.box = Math.min(MAX_BOX[kind], c.box + step);
     // si ya estaba más arriba (aprendida escribiendo), acertar con opciones no la baja
   } else {
     c.wrong += 1;
@@ -135,20 +139,43 @@ export function exerciseFor(q: Question): ExerciseKind {
   return box < KNOWN_BOX ? 'choice' : 'flash';
 }
 
-/** Práctica del día: primero lo que toca repasar, luego algunas nuevas. */
-export function buildDailySession(size = 15, maxNew = 5): { questions: Question[]; fresh: Set<number> } {
-  const due = dueQuestions().slice(0, size);
-  const fresh = newQuestions().slice(0, Math.min(maxNew, size - due.length));
-  let list = [...due, ...fresh];
-  // si no hay nada pendiente, repasar las menos firmes para no quedarse sin práctica
-  if (!list.length) {
-    const cards = Store.get().cards;
-    list = pool()
-      .filter((q) => cards[q.n])
-      .sort((a, b) => cards[a.n].box - cards[b.n].box || cards[a.n].due - cards[b.n].due)
-      .slice(0, size);
+/** Preguntas ya vistas que aún no están dominadas (las que hay que seguir comprobando). */
+export function inProgress(): Question[] {
+  const cards = Store.get().cards;
+  return pool().filter((q) => cards[q.n] && !isMastered(cards[q.n]));
+}
+
+/** Respuestas para pasar a flashcard (0 si ya está en flashcard). */
+export function hitsToFlash(n: number): number {
+  return Math.max(0, KNOWN_BOX - (cardOf(n)?.box ?? 0));
+}
+
+/**
+ * Práctica del día: siempre mezcla repasos con nuevas.
+ * 1. Lo que toca repasar hoy.
+ * 2. Si no llega, refuerzo: ya vistas y no dominadas, primero las menos firmes
+ *    y las que hace más tiempo que no salen (aunque aún no "toquen").
+ * 3. Nuevas, menos cuantas más preguntas tengas a medio aprender.
+ */
+export function buildDailySession(size = 15, maxNew = 5, now = Date.now()): { questions: Question[]; fresh: Set<number> } {
+  const cards = Store.get().cards;
+  const learning = pool().filter((q) => cards[q.n] && cards[q.n].box < KNOWN_BOX).length;
+  const newCap = learning >= 30 ? 0 : learning >= 20 ? 2 : learning >= 12 ? 3 : maxNew;
+  const due = dueQuestions(now);
+  const fresh = newQuestions().slice(0, Math.min(newCap, Math.max(0, size - due.length)));
+  const reviews = due.slice(0, size - fresh.length);
+  if (reviews.length < size - fresh.length) {
+    const taken = new Set(reviews.map((q) => q.n));
+    const extra = inProgress()
+      .filter((q) => !taken.has(q.n))
+      .sort((a, b) => cards[a.n].box - cards[b.n].box || cards[a.n].last - cards[b.n].last)
+      .slice(0, size - fresh.length - reviews.length);
+    reviews.push(...extra);
   }
-  return { questions: shuffle(list), fresh: new Set(fresh.map((q) => q.n)) };
+  // todo dominado y sin nuevas: repaso libre de las más antiguas
+  if (!reviews.length && !fresh.length)
+    reviews.push(...pool().filter((q) => cards[q.n]).sort((a, b) => cards[a.n].last - cards[b.n].last).slice(0, size));
+  return { questions: shuffle([...reviews, ...fresh]), fresh: new Set(fresh.map((q) => q.n)) };
 }
 
 /** ¿Ya conviene pasar a flashcards? (modo Aprendiz y conoce la mitad o más eligiendo) */

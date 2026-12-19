@@ -8,7 +8,7 @@ vi.mock('localforage', () => {
 const { QUESTIONS, SECTIONS } = await import('../src/data/questions');
 const { BUNDLED, validateContent, answersFor } = await import('../src/core/content');
 const { currentHolders, OFFICIALS, STATES } = await import('../src/data/officials');
-const { record, recordFlash, demoteToChoice, exerciseFor, cardOf, binomAtLeast, choicesFor, MASTERED_BOX } = await import('../src/core/srs');
+const { buildDailySession, record, recordFlash, demoteToChoice, exerciseFor, cardOf, binomAtLeast, choicesFor, MASTERED_BOX } = await import('../src/core/srs');
 const { Store, defaultSave } = await import('../src/core/store');
 const { COLLECTIONS } = await import('../src/data/stickers');
 
@@ -56,54 +56,78 @@ describe('cargos por fecha', () => {
 });
 
 describe('repetición espaciada', () => {
+  // cada respuesta 30 días después de la anterior: siempre "toca"
+  let t = 0;
+  const T = () => (t += 30 * 86_400_000);
   beforeEach(() => { Store.get().cards = {}; });
   it('con opciones llega a "conocida" (3); escribiendo llega a dominada', () => {
-    for (let i = 0; i < 6; i++) record(1, true, 'choice');
+    for (let i = 0; i < 6; i++) record(1, true, 'choice', T());
     expect(cardOf(1)!.box).toBe(3);
-    record(1, true, 'typed');
+    record(1, true, 'typed', T());
     expect(cardOf(1)!.box).toBe(MASTERED_BOX);
   });
   it('fallar la baja y la marca difícil', () => {
-    for (let i = 0; i < 4; i++) record(2, true, 'typed');
-    record(2, false, 'typed');
+    for (let i = 0; i < 4; i++) record(2, true, 'typed', T());
+    record(2, false, 'typed', T());
     expect(cardOf(2)!.box).toBe(1);
     expect(cardOf(2)!.lapses).toBe(1);
   });
   it('flashcard tras 3 aciertos seguidos con opciones', () => {
     Store.get().settings.answerMode = 'auto';
     const q = QUESTIONS.find((x) => x.n === 3)!;
-    record(3, true, 'choice');
-    record(3, true, 'choice');
+    record(3, true, 'choice', T());
+    record(3, true, 'choice', T());
     expect(exerciseFor(q)).toBe('choice');
-    record(3, false, 'choice'); // falla: el contador vuelve a 0
+    record(3, false, 'choice', T()); // falla: el contador vuelve a 0
     expect(cardOf(3)!.box).toBe(0);
-    for (let i = 0; i < 3; i++) record(3, true, 'choice');
+    for (let i = 0; i < 3; i++) record(3, true, 'choice', T());
     expect(exerciseFor(q)).toBe('flash');
   });
   it('flashcard: "muy bien" salta una caja; 2 fallos seguidos vuelven a opciones', () => {
     Store.get().settings.answerMode = 'auto';
     const q = QUESTIONS.find((x) => x.n === 4)!;
-    for (let i = 0; i < 3; i++) record(4, true, 'choice');
-    recordFlash(4, 'easy');
+    for (let i = 0; i < 3; i++) record(4, true, 'choice', T());
+    recordFlash(4, 'easy', T());
     expect(cardOf(4)!.box).toBe(5);
-    recordFlash(4, 'again'); // primer fallo: baja a 3 pero sigue en flashcard
+    recordFlash(4, 'again', T()); // primer fallo: baja a 3 pero sigue en flashcard
     expect(cardOf(4)!.box).toBe(3);
     expect(exerciseFor(q)).toBe('flash');
-    recordFlash(4, 'again'); // segundo seguido: vuelve a opciones
+    recordFlash(4, 'again', T()); // segundo seguido: vuelve a opciones
     expect(exerciseFor(q)).toBe('choice');
-    for (let i = 0; i < 2; i++) record(4, true, 'choice');
-    recordFlash(4, 'again');
-    recordFlash(4, 'good'); // acertar reinicia los fallos
-    recordFlash(4, 'again');
+    for (let i = 0; i < 2; i++) record(4, true, 'choice', T());
+    recordFlash(4, 'again', T());
+    recordFlash(4, 'good', T()); // acertar reinicia los fallos
+    recordFlash(4, 'again', T());
     expect(exerciseFor(q)).toBe('flash');
-    demoteToChoice(4);
+    demoteToChoice(4, T());
     expect(exerciseFor(q)).toBe('choice');
   });
   it('modo solo opciones nunca muestra flashcard', () => {
     Store.get().settings.answerMode = 'choice';
-    for (let i = 0; i < 3; i++) record(5, true, 'choice');
+    for (let i = 0; i < 3; i++) record(5, true, 'choice', T());
     expect(exerciseFor(QUESTIONS.find((x) => x.n === 5)!)).toBe('choice');
     Store.get().settings.answerMode = 'auto';
+  });
+  it('repaso adelantado: con opciones sube si pasaron 10 min; en flashcard solo con "muy bien"', () => {
+    const m = 60_000;
+    record(6, true, 'choice', 0);
+    record(6, true, 'choice', 5 * m); // a los 5 min: no sube
+    expect(cardOf(6)!.box).toBe(1);
+    record(6, true, 'choice', 16 * m); // 11 min después: sube aunque tocaba mañana
+    record(6, true, 'choice', 30 * m);
+    expect(cardOf(6)!.box).toBe(3);
+    recordFlash(6, 'good', 40 * m); // en flashcard antes de tiempo: se queda
+    expect(cardOf(6)!.box).toBe(3);
+    recordFlash(6, 'easy', 50 * m); // "muy bien": la sé por completo
+    expect(cardOf(6)!.box).toBe(5);
+  });
+  it('práctica del día mezcla repasos aunque nada toque todavía', () => {
+    Store.get().settings.mode65 = false;
+    const now = Date.now();
+    for (const n of [1, 2, 3, 4, 5, 6, 7, 8]) record(n, true, 'choice', now);
+    const { questions, fresh } = buildDailySession(15, 5, now + 60_000);
+    expect(fresh.size).toBe(5);
+    expect(questions.length - fresh.size).toBe(8);
   });
   it('opciones incluyen la correcta y 4 en total', () => {
     for (const q of QUESTIONS.filter((x) => !x.dyn || x.dyn !== 'rep')) {

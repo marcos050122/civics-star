@@ -384,3 +384,12 @@ body.modal-open { overflow: hidden; }
 .flash-card.flip-out { animation: flip-out 0.17s ease-in forwards; }
 .flash-card.flip-in { animation: flip-in 0.25s ease-out; }
 @media (max-width: 520px) { .rate-btn { font-size: 0.85rem; padding: 10px 4px; } }
+
+/* etiqueta nueva / repaso en la práctica */
+.tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 8px; font: 700 0.9rem system-ui, sans-serif; }
+.tag-line.new { color: var(--gold-d); }
+.tag-line.review { color: var(--navy); }
+.tag-line.review > span { display: inline-flex; align-items: center; gap: 4px; font-weight: 500; color: var(--muted); }
+.dots { display: inline-flex; gap: 3px; margin-right: 2px; }
+.dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+.dots i.on { background: var(--green); }

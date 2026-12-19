@@ -1,5 +1,12 @@
 # Novedades
 
+## 1.6.1
+- La Práctica del día ahora siempre mezcla repasos de preguntas que ya viste con algunas nuevas (antes, si practicabas seguido, solo salían nuevas).
+- Cuantas más preguntas tengas a medio aprender, menos nuevas te pone, para que primero se queden firmes.
+- Cada repaso dice «🔁 Repaso» y cuántos aciertos te faltan para pasar a flashcard (●●○).
+- En inicio verás cuántos repasos y cuántas nuevas trae la práctica.
+- Las preguntas siguen saliendo hasta que en la flashcard marques 🤩 Muy bien.
+
 ## 1.6.0
 - ¡Flashcards! Cada pregunta empieza con opciones. Cuando la aciertas 3 veces seguidas, pasa a flashcard: la pregunta sin opciones, como el día del examen.
 - En la flashcard piensas o dices la respuesta en voz alta, tocas «Mostrar respuesta», la tarjeta se voltea y te calificas: 😕 No me la sé, 🙂 Me la sé o 🤩 Muy bien.
