@@ -48,6 +48,10 @@ android {
         }
     }
     buildTypes {
+        debug {
+            // también firmadas con la llave propia: así una versión de prueba se instala encima de la real sin perder datos
+            if (ksPath && ksPass) signingConfig signingConfigs.release
+        }
         release {
             if (ksPath && ksPass) signingConfig signingConfigs.release
             minifyEnabled false
