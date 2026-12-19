@@ -1,5 +1,6 @@
 import { answersFor } from '../core/content';
 import { speak, speakWord, speakWords, stopSpeech, words } from '../core/speech';
+import { answerForSpeech } from '../core/speechText';
 import { Store } from '../core/store';
 import { SECTIONS, type Question } from '../data/questions';
 import { h, L, isEn, modal } from './dom';
@@ -44,7 +45,7 @@ export function answersList(q: Question, highlight: number[] = []): HTMLElement 
           'li',
           { class: !q.dyn && highlight.includes(i) ? 'hit' : '' },
           h('div', null, h('span', { lang: 'en', class: 'a-en' }, a), isEn() || q.dyn ? null : h('span', { class: 'a-es' }, r.aEs[i])),
-          speakBtn(a.replace(/[()]/g, ''), '🔈'),
+          speakBtn(answerForSpeech(a), '🔈'),
         ),
       ),
     ),
@@ -93,7 +94,7 @@ export function pronunciation(q: Question): void {
       h('h3', null, L('Pregunta', 'Question')),
       sayLine(q.q, q.qEs),
       h('h3', null, list.length > 1 ? L('Respuestas', 'Answers') : L('Respuesta', 'Answer')),
-      list.map((a, i) => sayLine(a.replace(/[()]/g, ''), q.dyn ? undefined : r.aEs[i])),
+      list.map((a, i) => sayLine(answerForSpeech(a), q.dyn ? undefined : r.aEs[i])),
     ),
     { wide: true, onClose: stopSpeech },
   );

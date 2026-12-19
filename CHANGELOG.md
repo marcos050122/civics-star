@@ -1,5 +1,8 @@
 # Novedades
 
+## 1.4.1
+- Arreglado: en las respuestas que son números (como "Two (2)" o "Six (6) years") la voz ya no repite el número dos veces.
+
 ## 1.4.0
 - ¡Voz natural nueva! Todas las preguntas, respuestas y stickers en inglés están grabados con una voz neural de alta calidad que suena casi humana. Funciona sin internet y suena igual en cualquier teléfono.
 - El nivel A1 usa la voz natural, despacio y en frases cortas con pausas.

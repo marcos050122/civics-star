@@ -36,3 +36,15 @@ describe('números', () => {
     expect(cleanForSpeech('(the) Constitution')).toBe('the Constitution');
   });
 });
+
+describe('números sin repetir', () => {
+  it('no dice la cifra después del número escrito', async () => {
+    const { cleanForSpeech, answerForSpeech, words } = await import('../src/core/speechText');
+    expect(answerForSpeech('Two (2)')).toBe('Two');
+    expect(answerForSpeech('Six (6) years')).toBe('Six years');
+    expect(answerForSpeech('Citizens eighteen (18) and older (can vote).')).toBe('Citizens eighteen and older can vote.');
+    expect(cleanForSpeech('Two 2 years')).toBe('Two years');
+    expect(cleanForSpeech('Four hundred thirty-five 435')).toBe('Four hundred thirty-five');
+    expect(words('Nine (9)')).toEqual(['Nine']);
+  });
+});

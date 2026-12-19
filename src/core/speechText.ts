@@ -1,11 +1,20 @@
 // Reglas de texto de la voz (sin dependencias): las usa la app al hablar y
 // tools/voice-catalog.ts al generar los audios, para que coincidan.
 
+// número escrito en letras seguido del mismo en cifras: "Two 2", "Four hundred thirty-five 435"
+const NUM_THEN_DIGITS = /\b((?:[a-z]+-)?(?:one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|[a-z]*teen|[a-z]*ty|hundred|thousand))\s+\d[\d,.]*\b/gi;
+
+/** Texto de una respuesta para leerla: sin la cifra repetida y con lo opcional "(…)" seguido. */
+export function answerForSpeech(a: string): string {
+  return a.replace(/\s*\(\d[\d,.]*\)/g, '').replace(/[()]/g, '');
+}
+
 /** Limpia el texto para que la voz lo lea claro. */
 export function cleanForSpeech(text: string): string {
   return text
     .replace(/[“”"*]/g, '')
     .replace(/\s*\(\d[\d,.]*\)/g, '') // "Twenty-seven (27)": el número escrito ya se dice
+    .replace(NUM_THEN_DIGITS, '$1') // "Two 2 years" (sin paréntesis): tampoco repetir
     // paréntesis: "(the)" se lee seguido; uno largo, con una pausa
     .replace(/\(([^)]*)\)/g, (_m, inner: string) => (inner.trim().split(/\s+/).length <= 2 ? ` ${inner} ` : `, ${inner},`))
     .replace(/&/g, ' and ')

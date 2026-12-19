@@ -14,7 +14,7 @@ import { QUESTIONS } from '../src/data/questions';
 import { OFFICIALS, STATES, type Holder } from '../src/data/officials';
 import { STICKERS_EN } from '../src/data/stickersEn';
 import { LETTER_NAMES, VOICE_SAMPLES } from '../src/core/voiceShared';
-import { cleanForSpeech, phrases, voiceKey, words, wordKey } from '../src/core/speechText';
+import { answerForSpeech, cleanForSpeech, phrases, voiceKey, words, wordKey } from '../src/core/speechText';
 
 const A1_MAX_WORDS = 5;
 const hash = (s: string) => createHash('sha1').update(s).digest('hex').slice(0, 10);
@@ -36,7 +36,7 @@ function word(w: string) {
 
 for (const q of QUESTIONS) {
   sentence(q.q);
-  for (const a of q.a) { sentence(a); sentence(a.replace(/[()]/g, '')); }
+  for (const a of q.a) { sentence(a); sentence(answerForSpeech(a)); }
 }
 const holders = (l: Holder[]) => l.flatMap((h) => [h.name, ...(h.alt ?? [])]);
 const o = OFFICIALS;
