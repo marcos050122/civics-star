@@ -71,6 +71,19 @@ Repositorio: https://github.com/marcos050122/civics-star — en el teléfono, **
 
 **Canales**: la APK de GitHub se compila con `VITE_CHANNEL=github` (muestra "Descargar e instalar"). Para Play Store se compilará con `VITE_CHANNEL=play` (sin ese botón: Play no permite auto-actualizarse).
 
+## Voz natural (Kokoro)
+
+Todo el inglés que dice la app viene grabado en `public/voice-en/` (Opus, unos MB) con la voz neural **Kokoro** (`af_heart`), generada en esta PC, gratis y sin internet. Si cambias preguntas, respuestas, funcionarios o stickers:
+
+```powershell
+npm run voice
+```
+
+1. `tools/voice-catalog.ts` lista frases, palabras y letras (mismas reglas de texto que la app: `src/core/speechText.ts`).
+2. `tools/tts/generate.py` genera solo lo nuevo: por frase `.n.ogg` (normal) y `.s.ogg` (A1, despacio y por frases cortas); por palabra o letra `.w.ogg`; y `manifest.json`.
+
+Requisitos (una vez): `py -3.12 -m venv tools/.venv`, `tools/.venv/Scripts/pip install kokoro-onnx soundfile`, ffmpeg en el PATH y el modelo en `tools/voices/` (`gh release download model-files-v1.0 -R thewh1teagle/kokoro-onnx -p kokoro-v1.0.onnx -p voices-v1.0.bin`). Lo que no esté grabado (p. ej. el nombre del representante) lo dice la voz del teléfono.
+
 ## Comandos
 
 ```powershell

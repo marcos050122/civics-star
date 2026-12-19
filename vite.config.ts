@@ -18,7 +18,11 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],
         // el contenido nuevo (respuestas que cambian) siempre se pide a la red primero
-        runtimeCaching: [{ urlPattern: /content\/latest\.json$/, handler: 'NetworkFirst' }],
+        runtimeCaching: [
+          { urlPattern: /content\/latest\.json$/, handler: 'NetworkFirst' },
+          // voz natural: se guarda al escucharla (en la APK ya viene dentro)
+          { urlPattern: /voice-en\//, handler: 'CacheFirst', options: { cacheName: 'voice-en', expiration: { maxEntries: 5000 } } },
+        ],
       },
       manifest: {
         name: 'Civics Star — Ciudadanía USA',

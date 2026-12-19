@@ -1,5 +1,11 @@
 # Novedades
 
+## 1.4.0
+- ¡Voz natural nueva! Todas las preguntas, respuestas y stickers en inglés están grabados con una voz neural de alta calidad que suena casi humana. Funciona sin internet y suena igual en cualquier teléfono.
+- El nivel A1 usa la voz natural, despacio y en frases cortas con pausas.
+- "Palabra por palabra" y "Deletrear" también usan la voz natural.
+- Si prefieres, en Ajustes → Voz en inglés puedes volver a las voces de tu teléfono.
+
 ## 1.3.1
 - Cada pregunta nueva empieza desde arriba (ya no aparece a mitad de la pantalla).
 - Los botones de abajo ya no quedan tapados por los botones de atrás e inicio de Android.

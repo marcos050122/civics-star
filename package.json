@@ -1,7 +1,7 @@
 {
   "name": "civics-star",
   "private": true,
-  "version": "1.3.1",
+  "version": "1.4.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -11,7 +11,9 @@
     "stickers": "node tools/sync-stickers.mjs",
     "content": "tsx tools/build-content.ts",
     "android:init": "npx cap add android",
-    "android:sync": "npm run build && npx cap sync android"
+    "android:sync": "npm run build && npx cap sync android",
+    "voice:catalog": "tsx tools/voice-catalog.ts",
+    "voice": "tsx tools/voice-catalog.ts && tools/.venv/Scripts/python tools/tts/generate.py"
   },
   "dependencies": {
     "@capacitor-community/text-to-speech": "^9.0.0",

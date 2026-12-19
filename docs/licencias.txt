@@ -1,0 +1,13 @@
+Civics Star — avisos de terceros
+
+Voz natural en inglés
+  Generada con Kokoro-82M (hexgrad/Kokoro-82M), voz "af_heart".
+  Licencia Apache 2.0 — https://www.apache.org/licenses/LICENSE-2.0
+  Ejecutada con kokoro-onnx (thewh1teagle/kokoro-onnx, licencia MIT).
+
+Stickers
+  Emojis y dibujos de Star Boy (mismo autor).
+
+Preguntas del examen
+  Material público de USCIS (formulario M-1778, versión 2025).
+  Civics Star no pertenece a USCIS ni a ninguna agencia del gobierno.

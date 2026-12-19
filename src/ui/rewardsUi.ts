@@ -3,7 +3,7 @@ import {
   type StickerGain,
 } from '../core/rewards';
 import { Sfx } from '../core/sfx';
-import { speak, speakWord, speakWords, stopSpeech, words } from '../core/speech';
+import { speak, speakLetters, speakWord, speakWords, stopSpeech, words } from '../core/speech';
 import { stickerEn } from '../data/stickersEn';
 import { Store } from '../core/store';
 import { ALL_COLLECTIONS, COLLECTIONS, GOLD_COST, LEGENDARIES, RARITY_INFO, type Collection, type Sticker } from '../data/stickers';
@@ -28,7 +28,7 @@ function englishBlock(s: Sticker): HTMLElement | null {
     h('div', { class: 'letters', 'aria-label': L('Deletreo', 'Spelling') }, letterEls),
     h('div', { class: 'row en-btns' },
       h('button', { class: 'btn ghost small', onclick: () => void speakWord(en.word) }, L('🐢 Escuchar', '🐢 Listen')),
-      h('button', { class: 'btn ghost small', onclick: () => void speakWords(letters, (i) => letterEls.forEach((el, j) => el.classList.toggle('on', j === i))) }, L('🔤 Deletrear', '🔤 Spell it')),
+      h('button', { class: 'btn ghost small', onclick: () => void speakLetters(letters, (i) => letterEls.forEach((el, j) => el.classList.toggle('on', j === i))) }, L('🔤 Deletrear', '🔤 Spell it')),
     ),
     h('div', { class: 'say-line' },
       h('div', { class: 'words' }, chips),

@@ -8,3 +8,8 @@ android/.gradle/
 firma*/
 .env*
 apk/
+
+# voz neural (se generan en tools/, solo los audios van a public/voice-en)
+tools/.venv/
+tools/voices/
+tools/out/

@@ -47,6 +47,8 @@ export interface Settings {
   voiceLevel: 'a1' | 'clear' | 'natural';
   /** voz elegida (identificador del sistema); vacío = la mejor que encuentre la app */
   voice: string;
+  /** versión de la elección de voz (2 = llegó la voz natural) */
+  voiceVer: number;
   sound: boolean;
   /**
    * 'choice' (Aprendiz): siempre opciones para elegir.
@@ -118,6 +120,7 @@ export function defaultSave(): SaveData {
       rate: 0.9,
       voiceLevel: 'a1',
       voice: '',
+      voiceVer: 2,
       sound: true,
       answerMode: 'choice',
       modeVersion: 2,
@@ -150,6 +153,11 @@ export const Store = {
           ...stored,
           settings: { ...base.settings, ...stored.settings, custom: { ...base.settings.custom, ...stored.settings?.custom } },
         };
+        // llegó la voz natural: pasar a ella una vez aunque antes se eligiera una del teléfono
+        if ((stored.settings?.voiceVer ?? 1) < 2) {
+          data.settings.voice = '';
+          data.settings.voiceVer = 2;
+        }
         // v2: se empieza con opciones (antes se pasaba a escribir muy pronto)
         if ((stored.settings?.modeVersion ?? 1) < 2) {
           data.settings.answerMode = 'choice';

@@ -79,7 +79,9 @@ async function englishVoices(): Promise<RawVoice[]> {
 /** Voces para el menú de Ajustes, la recomendada primero. */
 export async function listVoices(): Promise<VoiceOption[]> {
   const vs = await englishVoices();
-  return vs.map((v, i) => ({ id: v.id, offline: v.offline, label: `${i === 0 ? '⭐ ' : ''}${prettyName(v.name, i)}` }));
+  const hasNatural = Object.keys(await loadClips()).length > 0;
+  const phone = vs.map((v, i) => ({ id: v.id, offline: v.offline, label: `${hasNatural ? '📱 ' : i === 0 ? '⭐ ' : ''}${prettyName(v.name, i)}` }));
+  return hasNatural ? [{ id: NATURAL_VOICE, offline: true, label: '⭐ Voz natural de Civics Star (alta calidad)' }, ...phone] : phone;
 }
 
 /** Voces de Google en Android: mujer u hombre. */
@@ -98,63 +100,65 @@ async function chosenVoice(): Promise<RawVoice | undefined> {
   const vs = await englishVoices();
   const want = Store.get().settings.voice;
   return vs.find((v) => v.id === want) ?? vs[0];
+  // (con la voz natural elegida, esto solo se usa para lo que la app no trae grabado)
 }
 
-// ───────── preparar el texto ─────────
+import { cleanForSpeech, phrases, voiceKey, wordKey } from './speechText';
+import { LETTER_NAMES } from './voiceShared';
+export { cleanForSpeech, phrases, words } from './speechText';
 
-/** Limpia el texto para que la voz lo lea claro. */
-export function cleanForSpeech(text: string): string {
-  return text
-    .replace(/[“”"*]/g, '')
-    .replace(/\s*\(\d[\d,.]*\)/g, '') // "Twenty-seven (27)": el número escrito ya se dice
-    // paréntesis: "(the)" se lee seguido; uno largo, con una pausa
-    .replace(/\(([^)]*)\)/g, (_m, inner: string) => (inner.trim().split(/\s+/).length <= 2 ? ` ${inner} ` : `, ${inner},`))
-    .replace(/&/g, ' and ')
-    .replace(/\bU\.S\.(?=\s|$|[,?])/g, 'U.S.')
-    .replace(/\s+/g, ' ')
-    .replace(/\s+([,.?!])/g, '$1')
-    .replace(/,\s*,/g, ',')
-    .replace(/^,\s*|,\s*$/g, '')
-    .trim();
+// ───────── voz natural (audios de Kokoro dentro de la app) ─────────
+// La app trae grabada con voz neural cada pregunta, respuesta, palabra y
+// sticker en inglés (tools/voice-catalog.ts + tools/tts/generate.py). Si un
+// texto no está (p. ej. el nombre de tu representante) o eliges una voz del
+// teléfono en Ajustes, habla el motor de voz de Android.
+
+/** Valor de Ajustes → voz para la voz natural de la app. */
+export const NATURAL_VOICE = '';
+/** "Claro": el audio normal un poco más lento (sin cambiar el tono). */
+const CLEAR_RATE = 0.88;
+
+let clips: Record<string, string> | null = null;
+let clipsLoading: Promise<Record<string, string>> | null = null;
+
+function loadClips(): Promise<Record<string, string>> {
+  if (clips) return Promise.resolve(clips);
+  clipsLoading ??= fetch('voice-en/manifest.json')
+    .then((r) => (r.ok ? r.json() : { clips: {} }))
+    .then((m: { clips?: Record<string, string> }) => (clips = m.clips ?? {}))
+    .catch(() => (clips = {}));
+  return clipsLoading;
+}
+// empezar a cargar la lista enseguida
+void loadClips();
+
+const useNatural = () => (Store.get().settings.voice ?? NATURAL_VOICE) === NATURAL_VOICE;
+
+/** El archivo de audio para una clave, si la app lo trae. */
+async function clipFor(key: string, kind: 'n' | 's' | 'w'): Promise<string | null> {
+  if (!useNatural()) return null;
+  const file = (await loadClips())[key];
+  return file ? `voice-en/${file}.${kind}.ogg` : null;
 }
 
-const BREAK_BEFORE = /^(of|and|or|but|in|on|at|to|for|from|with|that|who|which|what|when|where|because|during|before|after|under|by)$/i;
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
 
-/** Parte la frase en trozos cortos (por signos de puntuación y antes de palabras como "of", "and", "in"…). */
-export function phrases(text: string, maxWords: number): string[] {
-  const out: string[] = [];
-  for (const part of cleanForSpeech(text).split(/(?<=[,.?!;:])\s+/)) {
-    const words = part.split(' ').filter(Boolean);
-    if (words.length <= maxWords) {
-      if (words.length) out.push(words.join(' '));
-      continue;
-    }
-    let cur: string[] = [];
-    for (const w of words) {
-      if (cur.length >= 2 && (cur.length >= maxWords || BREAK_BEFORE.test(w))) {
-        out.push(cur.join(' '));
-        cur = [];
-      }
-      cur.push(w);
-    }
-    if (cur.length) {
-      // no dejar una palabra suelta al final
-      if (cur.length === 1 && out.length) out[out.length - 1] += ` ${cur[0]}`;
-      else out.push(cur.join(' '));
-    }
-  }
-  return out;
-}
-
-/** Palabras para leer una por una (sin signos). */
-export function words(text: string): string[] {
-  return cleanForSpeech(text)
-    .split(/\s+/)
-    .map((w) => {
-      const t = w.replace(/[,?!;:]+$/, '');
-      return /^([A-Za-z]\.)+$/.test(t) ? t : t.replace(/^[^\w']+|[^\w']+$/g, ''); // "U.S." se queda igual
-    })
-    .filter(Boolean);
+/** Toca un audio y espera a que termine (o a que lo corten). */
+function playClip(src: string, rate = 1): Promise<boolean> {
+  if (!player) return Promise.resolve(false);
+  return new Promise((resolve) => {
+    const done = (ok: boolean) => {
+      player.onended = player.onerror = player.onpause = null;
+      resolve(ok);
+    };
+    player.onended = () => done(true);
+    player.onpause = () => done(true);
+    player.onerror = () => done(false);
+    player.src = src;
+    player.playbackRate = rate;
+    (player as HTMLAudioElement & { preservesPitch?: boolean }).preservesPitch = true;
+    player.play().catch(() => done(false));
+  });
 }
 
 // ───────── hablar ─────────
@@ -187,6 +191,7 @@ async function sayOnce(text: string, lang: string, rate: number, voice?: RawVoic
 }
 
 function cancelCurrent(): void {
+  if (player && !player.paused) player.pause();
   if (native) void TextToSpeech.stop().catch(() => undefined);
   else window.speechSynthesis?.cancel();
 }
@@ -203,7 +208,12 @@ export async function speak(text: string, lang: 'en-US' | 'es-US' = 'en-US', lev
       await sayOnce(cleanForSpeech(text), lang, 0.95);
       return;
     }
-    const lv = LEVELS[level ?? Store.get().settings.voiceLevel ?? 'a1'];
+    const lvName = level ?? Store.get().settings.voiceLevel ?? 'a1';
+    const clip = await clipFor(voiceKey(text), lvName === 'a1' ? 's' : 'n');
+    if (my !== token) return;
+    if (clip && (await playClip(clip, lvName === 'clear' ? CLEAR_RATE : 1))) return;
+    if (my !== token) return;
+    const lv = LEVELS[lvName];
     const voice = await chosenVoice();
     const parts = lv.pause ? phrases(text, lv.maxWords) : [cleanForSpeech(text)];
     for (let i = 0; i < parts.length; i++) {
@@ -216,29 +226,34 @@ export async function speak(text: string, lang: 'en-US' | 'es-US' = 'en-US', lev
   }
 }
 
+/** Dice una palabra (o una letra con `letter`), despacio. */
+async function sayWord(word: string, letter: boolean): Promise<void> {
+  const clip = await clipFor(letter ? `l:${word.toUpperCase()}` : wordKey(word), 'w');
+  if (clip && (await playClip(clip))) return;
+  const voice = await chosenVoice();
+  await sayOnce(letter ? (LETTER_NAMES[word.toUpperCase()] ?? word) : word, 'en-US', WORD_RATE, voice);
+}
+
 /** Lee una sola palabra, muy despacio. */
 export async function speakWord(word: string): Promise<void> {
   const my = ++token;
   cancelCurrent();
   try {
-    const voice = await chosenVoice();
-    if (my === token) await sayOnce(word, 'en-US', WORD_RATE, voice);
+    if (my === token) await sayWord(word, false);
   } catch {
     /* sin voz */
   }
 }
 
-/** Lee palabra por palabra; avisa qué palabra va (para resaltarla). */
-export async function speakWords(list: string[], onWord: (i: number) => void): Promise<void> {
+async function speakList(list: string[], onWord: (i: number) => void, letters: boolean): Promise<void> {
   const my = ++token;
   cancelCurrent();
   try {
-    const voice = await chosenVoice();
     for (let i = 0; i < list.length; i++) {
       if (my !== token) return;
       onWord(i);
-      await sayOnce(list[i], 'en-US', WORD_RATE, voice);
-      if (my === token) await wait(WORD_PAUSE);
+      await sayWord(list[i], letters);
+      if (my === token) await wait(letters ? 180 : WORD_PAUSE);
     }
   } catch {
     /* sin voz */
@@ -246,6 +261,11 @@ export async function speakWords(list: string[], onWord: (i: number) => void): P
     if (my === token) onWord(-1);
   }
 }
+
+/** Lee palabra por palabra; avisa qué palabra va (para resaltarla). */
+export const speakWords = (list: string[], onWord: (i: number) => void) => speakList(list, onWord, false);
+/** Deletrea letra por letra. */
+export const speakLetters = (list: string[], onWord: (i: number) => void) => speakList(list, onWord, true);
 
 export function stopSpeech(): void {
   token++;

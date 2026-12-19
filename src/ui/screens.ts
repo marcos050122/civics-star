@@ -422,7 +422,7 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
     if (!vs.length) { voicePicker.lastChild!.textContent = L('No hay voces en inglés. En Android: Ajustes → Idioma → Texto a voz → instala inglés (EE. UU.).', 'No English voices installed.'); return; }
     const sel = h('select', { onchange: (e: Event) => { set('voice', (e.target as HTMLSelectElement).value); void speak('Hello! My name is Civics Star. Let’s practice together.'); } },
       vs.map((v, i) => h('option', { value: v.id, selected: s.voice ? s.voice === v.id : i === 0 }, `${v.label}${v.offline ? '' : L(' · necesita internet', ' · needs internet')}`)));
-    voicePicker.replaceChildren(h('span', null, L('Voz en inglés', 'English voice')), sel, h('small', { class: 'muted' }, L('⭐ = la recomendada. Prueba varias y quédate con la que entiendas mejor.', '⭐ = recommended. Try a few.')));
+    voicePicker.replaceChildren(h('span', null, L('Voz en inglés', 'English voice')), sel, h('small', { class: 'muted' }, L(vs[0]?.id === '' ? '⭐ Voz natural: grabada con voz neural de alta calidad, suena igual en todos los teléfonos y funciona sin internet. 📱 = voces de tu teléfono.' : '⭐ = la recomendada. Prueba varias y quédate con la que entiendas mejor.', vs[0]?.id === '' ? '⭐ Natural voice: high-quality neural voice, works offline. 📱 = phone voices.' : '⭐ = recommended. Try a few.')));
   });
 
   const checkUpdates = async (btn: HTMLButtonElement) => {
