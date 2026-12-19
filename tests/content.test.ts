@@ -105,3 +105,15 @@ describe('actualización de la app', async () => {
     expect(compareVersions('1.0.9', '1.1')).toBeLessThan(0);
   });
 });
+
+describe('stickers en inglés', async () => {
+  const { ALL_COLLECTIONS } = await import('../src/data/stickers');
+  const { STICKERS_EN } = await import('../src/data/stickersEn');
+  it('todos los stickers tienen su inglés', () => {
+    const ids = ALL_COLLECTIONS.flatMap((c) => c.stickers.map((s) => s.id));
+    expect(ids.filter((id) => !STICKERS_EN[id])).toEqual([]);
+  });
+  it('frases cortas (A1)', () => {
+    for (const [id, e] of Object.entries(STICKERS_EN)) expect(e.line.split(' ').length, id).toBeLessThanOrEqual(12);
+  });
+});

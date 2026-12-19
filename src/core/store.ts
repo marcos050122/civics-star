@@ -37,8 +37,16 @@ export interface Settings {
   mode65: boolean;
   /** mostrar la traducción al español de entrada */
   showEs: boolean;
-  /** velocidad de la voz en inglés */
+  /** (antiguo) velocidad libre de la voz; ahora manda voiceLevel */
   rate: number;
+  /**
+   * Cómo habla la voz en inglés:
+   * 'a1' muy despacio y por frases cortas (para quien empieza con el inglés),
+   * 'clear' despacio y claro, 'natural' a velocidad de la entrevista.
+   */
+  voiceLevel: 'a1' | 'clear' | 'natural';
+  /** voz elegida (identificador del sistema); vacío = la mejor que encuentre la app */
+  voice: string;
   sound: boolean;
   /**
    * 'choice' (Aprendiz): siempre opciones para elegir.
@@ -108,6 +116,8 @@ export function defaultSave(): SaveData {
       mode65: false,
       showEs: true,
       rate: 0.9,
+      voiceLevel: 'a1',
+      voice: '',
       sound: true,
       answerMode: 'choice',
       modeVersion: 2,

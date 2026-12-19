@@ -4,7 +4,7 @@ import { APP_VERSION, RELEASES_URL, canSelfUpdate, checkAppUpdate, openDownload,
 import { grade } from '../core/grade';
 import { GIFT_EVERY, albumHasNews, claimableMedals, finishSession, nextGoal } from '../core/rewards';
 import { Sfx } from '../core/sfx';
-import { hasEnglishVoice, speak, stopSpeech } from '../core/speech';
+import { hasEnglishVoice, listVoices, speak, stopSpeech } from '../core/speech';
 import {
   buildDailySession, cardOf, choicesFor, isMastered, isWeak, newQuestions, passProbability, pool, readyForTyping, record, sectionStats, shuffle, stats, weakQuestions,
 } from '../core/srs';
@@ -415,6 +415,15 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
   const field = (label: string, control: Node, help?: string) => h('label', { class: 'field' }, h('span', null, label), control, help ? h('small', { class: 'muted' }, help) : null);
   const updateStatus = h('p', { class: 'muted small' }, L(`Contenido v${content.version} · ${content.updated}`, `Content v${content.version} · ${content.updated}`));
 
+  // menú de voces (se llena cuando el teléfono responde)
+  const voicePicker = h('label', { class: 'field' }, h('span', null, L('Voz en inglés', 'English voice')), h('small', { class: 'muted' }, L('Buscando voces…', 'Looking for voices…')));
+  void listVoices().then((vs) => {
+    if (!vs.length) { voicePicker.lastChild!.textContent = L('No hay voces en inglés. En Android: Ajustes → Idioma → Texto a voz → instala inglés (EE. UU.).', 'No English voices installed.'); return; }
+    const sel = h('select', { onchange: (e: Event) => { set('voice', (e.target as HTMLSelectElement).value); void speak('Hello! My name is Civics Star. Let’s practice together.'); } },
+      vs.map((v, i) => h('option', { value: v.id, selected: s.voice ? s.voice === v.id : i === 0 }, `${v.label}${v.offline ? '' : L(' · necesita internet', ' · needs internet')}`)));
+    voicePicker.replaceChildren(h('span', null, L('Voz en inglés', 'English voice')), sel, h('small', { class: 'muted' }, L('⭐ = la recomendada. Prueba varias y quédate con la que entiendas mejor.', '⭐ = recommended. Try a few.')));
+  });
+
   const checkUpdates = async (btn: HTMLButtonElement) => {
     btn.disabled = true;
     btn.textContent = L('Buscando…', 'Checking…');
@@ -457,8 +466,18 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
       ),
       h('section', { class: 'card stack' },
         h('h2', null, L('Voz y sonido', 'Voice and sound')),
-        field(L(`Velocidad de la voz: ${s.rate.toFixed(2)}`, `Voice speed: ${s.rate.toFixed(2)}`),
-          h('input', { type: 'range', min: 0.5, max: 1.3, step: 0.05, value: s.rate, onchange: (e: Event) => { set('rate', Number((e.target as HTMLInputElement).value)); void speak('What is the supreme law of the land?'); settingsScreen(root, go); } })),
+        h('p', { class: 'muted small' }, L('¿Cómo quieres oír el inglés?', 'How do you want to hear English?')),
+        h('div', { class: 'level-pick' },
+          ([
+            ['a1', L('🐢 A1 · Estoy empezando con el inglés', '🐢 A1 · Beginner'), L('Muy despacio, en frases cortas con pausas. Ideal para entender y copiar la pronunciación.', 'Very slow, short phrases with pauses.')],
+            ['clear', L('🙂 Claro · Ya entiendo algo', '🙂 Clear · Intermediate'), L('Despacio y claro, con pausas pequeñas.', 'Slow and clear, small pauses.')],
+            ['natural', L('🎤 Entrevista · Velocidad real', '🎤 Interview · Real speed'), L('Como te hablará el oficial. Úsalo antes del examen.', 'Like the officer will speak.')],
+          ] as const).map(([id, title, desc]) =>
+            h('label', { class: s.voiceLevel === id ? 'on' : '' },
+              h('input', { type: 'radio', name: 'voice-level', checked: s.voiceLevel === id, onchange: () => { set('voiceLevel', id); void speak('What is the supreme law of the land?'); settingsScreen(root, go); } }),
+              h('span', null, h('strong', null, title), h('small', null, desc)))),
+        ),
+        voicePicker,
         field(L('Sonidos', 'Sounds'), h('input', { type: 'checkbox', checked: s.sound, onchange: (e: Event) => set('sound', (e.target as HTMLInputElement).checked) })),
         h('button', { class: 'btn ghost', onclick: async () => { void speak('Hello! What is the form of government of the United States?'); if (!(await hasEnglishVoice())) toast(L('No encuentro voz en inglés. En Android: Ajustes → Idioma → Texto a voz → instala inglés.', 'No English voice found. Install one in Android Settings → Text-to-speech.'), 5000); } }, L('🔊 Probar voz en inglés', '🔊 Test English voice')),
       ),

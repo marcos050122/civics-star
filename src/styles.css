@@ -258,3 +258,35 @@ details.review.ok { border-left: 5px solid var(--green); }
 .notice.level-up { border-color: var(--green); background: var(--green-l); display: flex; flex-direction: column; gap: 8px; font-weight: 500; }
 .notice.level-up p { margin: 0; }
 .share-btn { width: 100%; margin-top: 4px; }
+
+/* ---------- pronunciación ---------- */
+.q-tools { display: flex; gap: 6px; }
+.pron h3 { margin: 10px 0 2px; font-size: 1rem; color: var(--muted); }
+.say-line { background: var(--bg); border-radius: 14px; padding: 12px; margin-bottom: 8px; }
+.words { display: flex; flex-wrap: wrap; gap: 6px; }
+.word { font: inherit; font-size: 1.15rem; font-weight: 600; color: var(--navy); background: #fff; border: 2px solid var(--line); border-radius: 10px; padding: 4px 10px; cursor: pointer; transition: transform .15s, background .15s; }
+.word:active { transform: scale(.94); }
+.word.on { background: var(--gold); border-color: var(--gold-d); transform: scale(1.08); }
+.say-line .a-es { margin: 6px 0 0; }
+.say-btns { flex-wrap: wrap; gap: 6px; margin-top: 8px; justify-content: flex-start; }
+.btn.small { padding: 8px 12px; font-size: .9rem; }
+.level-pick { display: grid; gap: 8px; }
+.level-pick label { display: flex; gap: 10px; align-items: flex-start; background: var(--bg); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; cursor: pointer; }
+.level-pick label.on { border-color: var(--navy); background: #fff; }
+.level-pick input { margin-top: 4px; }
+.level-pick small { display: block; color: var(--muted); }
+
+/* ---------- stickers en inglés ---------- */
+.en-block { text-align: left; background: #eef4ff; border: 2px solid #cfdcf5; border-radius: 16px; padding: 12px; margin: 12px 0; }
+.en-head { margin: 0 0 4px; font-weight: 700; color: var(--navy); }
+.en-word { display: block; width: 100%; font: 600 2rem/1.2 var(--title); color: var(--navy); background: #fff; border: 2px solid var(--line); border-radius: 14px; padding: 8px; cursor: pointer; text-align: center; }
+.en-word span { font-size: 1.2rem; }
+.en-say { margin: 8px 0 4px; text-align: center; color: var(--muted); }
+.en-say b { color: var(--red); letter-spacing: .5px; }
+.letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin: 6px 0; }
+.letter { min-width: 30px; text-align: center; font: 600 1.15rem/1.8 var(--title); background: #fff; border: 2px solid var(--line); border-radius: 8px; transition: transform .15s, background .15s; }
+.letter.on { background: var(--gold); border-color: var(--gold-d); transform: translateY(-3px) scale(1.1); }
+.en-btns { justify-content: center; gap: 6px; }
+.en-block .say-line { background: #fff; margin: 10px 0 0; }
+.en-mini { margin: 6px 0; }
+.slot-en { display: block; font-size: .72rem; color: var(--navy); font-weight: 700; }

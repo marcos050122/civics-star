@@ -1,5 +1,12 @@
 # Novedades
 
+## 1.3.0
+- Voz en inglés nivel A1: habla despacio y en frases cortas con pausas, para entender y copiar la pronunciación. En Ajustes eliges A1, Claro o Entrevista (velocidad real).
+- La app elige la mejor voz en inglés de tu teléfono que funciona sin internet, y puedes probar y escoger otra (mujer u hombre).
+- Nuevo botón 🐢 "Practicar la pronunciación": escucha la pregunta y las respuestas despacio, palabra por palabra, o toca una palabra para oírla sola.
+- Aprende inglés con tus stickers: cada sticker muestra cómo se escribe y cómo se dice en inglés, lo deletrea y tiene una frase corta para practicar.
+- Cuando sale una versión nueva, la app te avisa con una ventana al abrirla.
+
 ## 1.2.0
 - El botón atrás de Android ahora regresa dentro de la app. En el inicio, tócalo dos veces para salir.
 - Nuevo botón "Compartir Civics Star": envía el enlace de descarga por WhatsApp, mensaje o correo.

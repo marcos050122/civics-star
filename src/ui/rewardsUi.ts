@@ -3,7 +3,8 @@ import {
   type StickerGain,
 } from '../core/rewards';
 import { Sfx } from '../core/sfx';
-import { speak } from '../core/speech';
+import { speak, speakWord, speakWords, stopSpeech, words } from '../core/speech';
+import { stickerEn } from '../data/stickersEn';
 import { Store } from '../core/store';
 import { ALL_COLLECTIONS, COLLECTIONS, GOLD_COST, LEGENDARIES, RARITY_INFO, type Collection, type Sticker } from '../data/stickers';
 import { bar, clear, confetti, h, L, modal, toast } from './dom';
@@ -11,6 +12,34 @@ import { stickerEl } from './sticker';
 
 // Álbum, regalos y medallas. Los stickers, sus nombres y sus datos son los de
 // Star Boy, a propósito: para que papá e hijo hablen de los mismos stickers.
+
+/** El sticker en inglés: cómo se escribe, cómo suena y una frase corta (nivel A1). */
+function englishBlock(s: Sticker): HTMLElement | null {
+  const en = stickerEn(s.id);
+  if (!en) return null;
+  const letters = en.word.replace(/[^A-Za-z]/g, '').toUpperCase().split('');
+  const letterEls = letters.map((c) => h('span', { class: 'letter' }, c));
+  const lineWords = words(en.line);
+  const chips = lineWords.map((w) => h('button', { class: 'word', lang: 'en', onclick: () => void speakWord(w) }, w));
+  return h('div', { class: 'en-block' },
+    h('p', { class: 'en-head' }, L('🔤 En inglés', '🔤 In English')),
+    h('button', { class: 'en-word', lang: 'en', onclick: () => void speakWord(en.word) }, en.word, h('span', null, ' 🔊')),
+    h('p', { class: 'en-say' }, L('Se dice: ', 'Sounds like: '), h('b', null, en.say)),
+    h('div', { class: 'letters', 'aria-label': L('Deletreo', 'Spelling') }, letterEls),
+    h('div', { class: 'row en-btns' },
+      h('button', { class: 'btn ghost small', onclick: () => void speakWord(en.word) }, L('🐢 Escuchar', '🐢 Listen')),
+      h('button', { class: 'btn ghost small', onclick: () => void speakWords(letters, (i) => letterEls.forEach((el, j) => el.classList.toggle('on', j === i))) }, L('🔤 Deletrear', '🔤 Spell it')),
+    ),
+    h('div', { class: 'say-line' },
+      h('div', { class: 'words' }, chips),
+      h('p', { class: 'a-es' }, s.fact),
+      h('div', { class: 'row say-btns' },
+        h('button', { class: 'btn ghost small', onclick: () => void speak(en.line, 'en-US', 'a1') }, L('🐢 Frase despacio', '🐢 Slow sentence')),
+        h('button', { class: 'btn ghost small', onclick: () => void speakWords(lineWords, (i) => chips.forEach((c, j) => c.classList.toggle('on', j === i))) }, L('👆 Palabra por palabra', '👆 Word by word')),
+      ),
+    ),
+  );
+}
 
 /** Celebra un sticker nuevo (y los legendarios o páginas que trajo). */
 export function celebrate(gain: StickerGain, after?: () => void): void {
@@ -26,19 +55,22 @@ export function celebrate(gain: StickerGain, after?: () => void): void {
       h('h2', null, s.name),
       h('p', { class: 'rarity', style: `color:${RARITY_INFO[s.rarity].css}` }, RARITY_INFO[s.rarity].name),
       h('p', { class: 'fact' }, s.fact),
+      stickerEn(s.id) ? h('p', { class: 'en-mini', lang: 'en' }, L('🔤 En inglés: ', '🔤 In English: '), h('b', null, stickerEn(s.id)!.word), h('span', { class: 'muted' }, ` · ${L('se dice', 'sounds like')} ${stickerEn(s.id)!.say}`)) : null,
       h('p', { class: 'talk' }, L('💬 Pregúntale a tu hijo: ¿ya tiene este sticker en Star Boy?', '💬 Ask your child: do they have this sticker in Star Boy?')),
       gain.opened.map((c) => h('p', { class: 'opened' }, L(`📖 ¡Se abrió la página "${c.name}"!`, `📖 New page unlocked: "${c.name}"!`))),
       h('button', { class: 'btn primary big', onclick: () => close() }, L('¡Genial!', 'Awesome!')),
     ),
     {
       onClose: () => {
+        stopSpeech();
         const [leg, ...rest] = gain.legendaries;
         if (leg) setTimeout(() => celebrate({ sticker: leg, legendaries: rest, opened: [] }, after), 250);
         else after?.();
       },
     },
   );
-  void speak(s.name, 'es-US');
+  // dice el nombre en español y después en inglés, despacio
+  void speak(s.name, 'es-US').then(() => { const en = stickerEn(s.id); if (en) setTimeout(() => void speakWord(en.word), 350); });
 }
 
 /** Abre el regalo de cada 5 sesiones. */
@@ -77,6 +109,7 @@ function stickerDetail(s: Sticker, refresh: () => void) {
     h('p', { class: 'rarity', style: `color:${RARITY_INFO[s.rarity].css}` }, RARITY_INFO[s.rarity].name, gold ? ' · ✨ ' + L('Dorado', 'Golden') : ''),
     have ? h('p', { class: 'fact' }, s.fact) : null,
     have ? h('button', { class: 'btn ghost', onclick: () => void speak(`${s.name}. ${s.fact}`, 'es-US') }, L('🔊 Escuchar el dato', '🔊 Hear the fact')) : null,
+    have ? englishBlock(s) : null,
     !have && s.rarity === 'legendario'
       ? h('p', { class: 'muted' }, L('Se gana al completar una página del álbum.', 'Earned by completing an album page.'))
       : null,
@@ -105,7 +138,7 @@ function stickerDetail(s: Sticker, refresh: () => void) {
         }, L(`✨ Hacerlo dorado (${GOLD_COST[s.rarity]} ⭐)`, `✨ Make it golden (${GOLD_COST[s.rarity]} ⭐)`))
       : null,
   );
-  close = modal(content);
+  close = modal(content, { onClose: stopSpeech });
 }
 
 /** Pantalla del álbum. */
@@ -137,6 +170,7 @@ export function albumScreen(root: HTMLElement, onBack: () => void): void {
         h('button', { class: `slot${owns(s.id) ? ' have' : ''}`, onclick: () => stickerDetail(s, render) },
           stickerEl(s, { size: 70, hidden: !owns(s.id), gold: isGold(s.id) }),
           h('span', { class: 'slot-name' }, owns(s.id) ? s.name : s.rarity === 'legendario' ? '🌟' : `${s.cost} ⭐`),
+          owns(s.id) && stickerEn(s.id) ? h('span', { class: 'slot-en', lang: 'en' }, stickerEn(s.id)!.word) : null,
         ),
       ),
     );
@@ -146,6 +180,7 @@ export function albumScreen(root: HTMLElement, onBack: () => void): void {
         { class: 'screen' },
         topBar(L('Mi álbum', 'My album'), onBack),
         h('p', { class: 'muted center' }, L(`Los mismos stickers de Star Boy · ${total} conseguidos`, `Same stickers as Star Boy · ${total} collected`)),
+        h('p', { class: 'muted center small' }, L('🔤 Toca un sticker para aprender cómo se dice y se escribe en inglés.', '🔤 Tap a sticker to learn it in English.')),
         tabs,
         h('div', { class: 'page-head' }, h('h2', null, `${current.icon} ${current.name}`), current === LEGENDARIES ? null : h('span', null, `${ownedIn(current)}/${current.stickers.length}`)),
         current === LEGENDARIES ? null : bar(ownedIn(current), current.stickers.length),

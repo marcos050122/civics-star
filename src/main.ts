@@ -11,7 +11,7 @@ import { setupBackButton } from './core/backButton';
 import { dropAllModals, h, L, modal } from './ui/dom';
 import { albumScreen, medalsScreen } from './ui/rewardsUi';
 import {
-  exploreScreen, homeScreen, learnScreen, mockScreen, practice, progressScreen, settingsScreen, weakDrill, type Go,
+  exploreScreen, homeScreen, showAppUpdate, learnScreen, mockScreen, practice, progressScreen, settingsScreen, weakDrill, type Go,
 } from './ui/screens';
 
 // Rutas con "#". El botón atrás de Android lo maneja core/backButton.ts.
@@ -99,7 +99,14 @@ async function boot() {
   // buscar versión nueva de la app al abrir (si hay internet); aparece un aviso en el inicio
   if (canSelfUpdate()) {
     void checkAppUpdate().then(() => {
-      if (pendingRelease() && (location.hash.slice(1) || 'home') === 'home') render();
+      const rel = pendingRelease();
+      if (!rel) return;
+      if ((location.hash.slice(1) || 'home') === 'home') render();
+      // ventana de aviso: una vez por cada versión nueva (después queda el aviso en el inicio)
+      if (localStorage.getItem('cs-update-shown') !== rel.version && !document.querySelector('.modal-back')) {
+        localStorage.setItem('cs-update-shown', rel.version);
+        showAppUpdate(rel);
+      }
     });
   }
   // buscar respuestas nuevas en silencio una vez por semana (si hay internet)

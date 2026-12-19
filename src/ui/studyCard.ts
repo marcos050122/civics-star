@@ -1,8 +1,8 @@
 import { answersFor } from '../core/content';
-import { speak } from '../core/speech';
+import { speak, speakWord, speakWords, stopSpeech, words } from '../core/speech';
 import { Store } from '../core/store';
 import { SECTIONS, type Question } from '../data/questions';
-import { h, L, isEn } from './dom';
+import { h, L, isEn, modal } from './dom';
 
 /** Botón de bocina que lee un texto en inglés. */
 export function speakBtn(text: string, label = '🔊'): HTMLButtonElement {
@@ -20,7 +20,10 @@ export function questionBlock(q: Question, opts: { hideText?: boolean } = {}): H
   const es = h('p', { class: `q-es${showEs ? '' : ' hide'}` }, q.qEs);
   const toggle = h('button', { class: 'link', onclick: () => { es.classList.toggle('hide'); } }, L('Ver/ocultar traducción', 'Show/hide Spanish'));
   const text = h('h2', { class: `q-en${opts.hideText ? ' blur' : ''}`, lang: 'en' }, q.q);
-  return h('div', { class: 'q-block' }, h('div', { class: 'q-top' }, sectionChip(q), speakBtn(q.q)), text, es, isEn() ? null : toggle);
+  const tools = h('span', { class: 'q-tools' },
+    opts.hideText ? null : h('button', { class: 'icon-btn', 'aria-label': L('Practicar pronunciación', 'Practice pronunciation'), title: L('Pronunciación', 'Pronunciation'), onclick: () => pronunciation(q) }, '🐢'),
+    speakBtn(q.q));
+  return h('div', { class: 'q-block' }, h('div', { class: 'q-top' }, sectionChip(q), tools), text, es, isEn() ? null : toggle);
 }
 
 /** Lista de respuestas oficiales con traducción y bocina. */
@@ -56,6 +59,42 @@ export function studyCard(q: Question): HTMLElement {
     { class: 'card study' },
     questionBlock(q),
     answersList(q),
+    h('button', { class: 'btn ghost', onclick: () => pronunciation(q) }, L('🐢 Practicar la pronunciación', '🐢 Practice pronunciation')),
     h('div', { class: 'why' }, h('strong', null, L('💡 Para entender', '💡 Why')), h('p', null, isEn() ? q.whyEn : q.why)),
+  );
+}
+
+// ───────── Practicar pronunciación ─────────
+
+/** Una frase en inglés con sus palabras para tocar y oír una por una. */
+function sayLine(text: string, es?: string): HTMLElement {
+  const list = words(text);
+  const chips = list.map((w) => h('button', { class: 'word', lang: 'en', onclick: () => void speakWord(w) }, w));
+  const mark = (i: number) => chips.forEach((c, j) => c.classList.toggle('on', j === i));
+  return h('div', { class: 'say-line' },
+    h('div', { class: 'words' }, chips),
+    es && !isEn() ? h('p', { class: 'a-es' }, es) : null,
+    h('div', { class: 'row say-btns' },
+      h('button', { class: 'btn ghost small', onclick: () => void speak(text, 'en-US', 'a1') }, L('🐢 Despacio', '🐢 Slow')),
+      h('button', { class: 'btn ghost small', onclick: () => void speakWords(list, mark) }, L('👆 Palabra por palabra', '👆 Word by word')),
+      h('button', { class: 'btn ghost small', onclick: () => void speak(text, 'en-US', 'natural') }, L('🗣️ Normal', '🗣️ Normal')),
+    ),
+  );
+}
+
+/** Ventana para practicar cómo se dicen la pregunta y sus respuestas. */
+export function pronunciation(q: Question): void {
+  const r = answersFor(q);
+  const list = (r.display ?? r.a).slice(0, 4);
+  modal(
+    h('div', { class: 'stack pron' },
+      h('h2', null, L('🗣️ Practica la pronunciación', '🗣️ Practice pronunciation')),
+      h('p', { class: 'muted small' }, L('1. Escucha despacio.  2. Repite en voz alta.  3. Toca una palabra para oírla sola.  4. Cuando te salga, prueba a velocidad normal.', '1. Listen slowly. 2. Repeat out loud. 3. Tap a word to hear it alone. 4. Then try normal speed.')),
+      h('h3', null, L('Pregunta', 'Question')),
+      sayLine(q.q, q.qEs),
+      h('h3', null, list.length > 1 ? L('Respuestas', 'Answers') : L('Respuesta', 'Answer')),
+      list.map((a, i) => sayLine(a.replace(/[()]/g, ''), q.dyn ? undefined : r.aEs[i])),
+    ),
+    { wide: true, onClose: stopSpeech },
   );
 }
