@@ -47,18 +47,21 @@ export function homeScreen(root: HTMLElement, go: Go): void {
         ),
       ),
       h('section', { class: 'hero card' },
-        gauge,
-        h('div', { class: 'hero-info' },
-          h('p', { class: 'lead' }, save.settings.mode65 ? L('Modo 65/20: 20 preguntas, te harán 10 y necesitas 6.', '65/20 mode: 20 questions, asked 10, need 6.') : L('Te harán hasta 20 de 128 preguntas. Necesitas 12 correctas.', 'You’ll be asked up to 20 of 128. You need 12 correct.')),
-          h('div', { class: 'mini-stats' },
-            h('span', null, h('b', null, st.mastered), L(' dominadas', ' mastered')),
-            h('span', null, h('b', null, st.known - st.mastered), L(' conocidas', ' known')),
-            h('span', null, h('b', null, st.learning - (st.known - st.mastered)), L(' aprendiendo', ' learning')),
-            h('span', null, h('b', null, st.fresh), L(' nuevas', ' new')),
+        h('div', { class: 'hero-main' },
+          gauge,
+          h('div', { class: 'hero-info' },
+            h('p', { class: 'lead' }, save.settings.mode65 ? L('Modo 65/20: te harán 10 de 20 preguntas y necesitas 6.', '65/20 mode: asked 10 of 20, need 6.') : L('Te harán hasta 20 de 128 preguntas. Necesitas 12 correctas.', 'You’ll be asked up to 20 of 128. You need 12 correct.')),
+            days !== null && days >= 0 ? h('p', { class: 'days' }, L(`📅 Faltan ${days} días para tu examen`, `📅 ${days} days to your test`)) : null,
           ),
-          bar(st.mastered, st.total),
-          days !== null && days >= 0 ? h('p', { class: 'muted' }, L(`📅 Faltan ${days} días para tu examen`, `📅 ${days} days to your test`)) : null,
-          h('p', { class: 'muted' }, L(`Hoy: ${save.todayCount}/${save.settings.dailyGoal} respuestas`, `Today: ${save.todayCount}/${save.settings.dailyGoal} answers`)),
+        ),
+        h('div', { class: 'mini-stats' },
+          h('span', { class: 'ms m' }, h('b', null, st.mastered), L('dominadas', 'mastered')),
+          h('span', { class: 'ms k' }, h('b', null, st.known - st.mastered), L('conocidas', 'known')),
+          h('span', { class: 'ms l' }, h('b', null, st.learning - (st.known - st.mastered)), L('aprendiendo', 'learning')),
+          h('span', { class: 'ms n' }, h('b', null, st.fresh), L('nuevas', 'new')),
+        ),
+        h('div', { class: 'today' },
+          h('div', { class: 'today-head' }, h('span', null, L('🎯 Meta de hoy', '🎯 Today’s goal')), h('b', null, `${save.todayCount}/${save.settings.dailyGoal}`)),
           bar(save.todayCount, save.settings.dailyGoal, 'gold'),
         ),
       ),
@@ -330,7 +333,7 @@ export function exploreScreen(root: HTMLElement, go: Go): void {
       ...qs.map((q) => {
         const c = cardOf(q.n);
         const status = !c ? '○' : isMastered(c) ? '●' : isWeak(c) ? '!' : '◐';
-        return h('button', { class: 'q-row', onclick: () => modal(h('div', null, studyCard(q))) },
+        return h('button', { class: 'q-row', onclick: () => modal(h('div', null, studyCard(q)), { title: L(`Pregunta ${q.n}`, `Question ${q.n}`), onClose: stopSpeech }) },
           h('span', { class: `status s-${status === '●' ? 'm' : status === '!' ? 'w' : status === '◐' ? 'l' : 'n'}` }, status),
           h('span', { class: 'grow' }, h('span', { class: 'q-num' }, `${q.n}. `), h('span', { lang: 'en' }, q.q), isEn() ? null : h('span', { class: 'q-es small' }, q.qEs)),
         );
@@ -388,7 +391,7 @@ export function progressScreen(root: HTMLElement, go: Go): void {
       ),
       h('h2', null, L('Lo que más te cuesta', 'Hardest for you')),
       h('div', { class: 'card' },
-        weakQuestions().slice(0, 8).map((q) => h('button', { class: 'q-row', onclick: () => modal(h('div', null, studyCard(q))) }, h('span', { class: 'status s-w' }, '!'), h('span', { class: 'grow', lang: 'en' }, `${q.n}. ${q.q}`))),
+        weakQuestions().slice(0, 8).map((q) => h('button', { class: 'q-row', onclick: () => modal(h('div', null, studyCard(q)), { title: L(`Pregunta ${q.n}`, `Question ${q.n}`), onClose: stopSpeech }) }, h('span', { class: 'status s-w' }, '!'), h('span', { class: 'grow', lang: 'en' }, `${q.n}. ${q.q}`))),
         weakQuestions().length ? null : h('p', { class: 'muted' }, L('¡Nada por ahora! 🎉', 'Nothing right now! 🎉')),
       ),
       h('h2', null, L('Últimas sesiones', 'Recent sessions')),
@@ -414,6 +417,18 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
   const content = ContentStore.get();
   const set = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => { s[k] = v; Store.save(); };
   const field = (label: string, control: Node, help?: string) => h('label', { class: 'field' }, h('span', null, label), control, help ? h('small', { class: 'muted' }, help) : null);
+  /** interruptor sí/no: el texto a la izquierda y el botón a la derecha */
+  const toggle = (label: string, key: 'showEs' | 'mode65' | 'sound', help?: string) =>
+    h('label', { class: 'field switch-row' },
+      h('span', { class: 'grow' }, h('span', { class: 'sw-label' }, label), help ? h('small', { class: 'muted' }, help) : null),
+      h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: s[key], onchange: (e: Event) => set(key, (e.target as HTMLInputElement).checked) }));
+  /** opciones en tarjetas (más fácil de leer que una lista desplegable) */
+  const picker = <V extends string>(name: string, value: V, opts: readonly (readonly [V, string, string])[], onPick: (v: V) => void) =>
+    h('div', { class: 'level-pick' },
+      opts.map(([id, title, desc]) =>
+        h('label', { class: value === id ? 'on' : '' },
+          h('input', { type: 'radio', name, checked: value === id, onchange: () => onPick(id) }),
+          h('span', null, h('strong', null, title), h('small', null, desc)))));
   const updateStatus = h('p', { class: 'muted small' }, L(`Contenido v${content.version} · ${content.updated}`, `Content v${content.version} · ${content.updated}`));
 
   // menú de voces (se llena cuando el teléfono responde)
@@ -435,7 +450,7 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
     if (r.status === 'updated') {
       Sfx.fanfare();
       toast(L(`¡Respuestas actualizadas (v${r.content.version})!`, `Answers updated (v${r.content.version})!`), 3500);
-      if (r.content.notes && !newApp) modal(h('div', null, h('h2', null, L('Novedades', 'What’s new')), h('p', null, isEn() ? r.content.notes.en : r.content.notes.es)));
+      if (r.content.notes && !newApp) modal(h('div', null, h('p', null, isEn() ? r.content.notes.en : r.content.notes.es)), { title: L('✨ Novedades', '✨ What’s new') });
     }
     if (newApp) showAppUpdate(newApp);
     else if (r.status !== 'updated')
@@ -453,15 +468,16 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
           h('select', { onchange: (e: Event) => { set('lang', (e.target as HTMLSelectElement).value as 'es' | 'en'); settingsScreen(root, go); } },
             h('option', { value: 'es', selected: s.lang === 'es' }, 'Español'), h('option', { value: 'en', selected: s.lang === 'en' }, 'English')),
           L('El examen siempre es en inglés; las ayudas salen en español.', 'The test is always in English.')),
-        field(L('Mostrar traducción al español', 'Show Spanish translation'), h('input', { type: 'checkbox', checked: s.showEs, onchange: (e: Event) => set('showEs', (e.target as HTMLInputElement).checked) })),
-        field(L('Tipo de respuesta', 'Answer type'),
-          h('select', { onchange: (e: Event) => set('answerMode', (e.target as HTMLSelectElement).value as typeof s.answerMode) },
-            h('option', { value: 'choice', selected: s.answerMode === 'choice' }, L('🟢 Aprendiz: siempre elegir entre opciones', '🟢 Learner: always multiple choice')),
-            h('option', { value: 'auto', selected: s.answerMode === 'auto' }, L('🟡 Progresivo: opciones → escribir → decirlo', '🟡 Progressive: choices → typing → saying it')),
-            h('option', { value: 'typed', selected: s.answerMode === 'typed' }, L('🔴 Exacto: siempre escribir', '🔴 Exact: always type'))),
-          L('Empieza en Aprendiz. Cuando conozcas la mitad, la app te propone subir a Progresivo: lo que ya sabes te lo pedirá escribiendo, como en el examen real.', 'Start as Learner; the app suggests Progressive when you know half.')),
-        field(L('Modo 65/20 (solo 20 preguntas)', '65/20 mode (20 questions only)'), h('input', { type: 'checkbox', checked: s.mode65, onchange: (e: Event) => set('mode65', (e.target as HTMLInputElement).checked) }),
-          L('Para quien tiene 65 años o más y 20 años o más como residente permanente.', 'For age 65+ with 20+ years as a permanent resident.')),
+        toggle(L('Mostrar traducción al español', 'Show Spanish translation'), 'showEs'),
+        h('div', { class: 'field' },
+          h('span', null, L('Tipo de respuesta', 'Answer type')),
+          picker('answer-mode', s.answerMode, [
+            ['choice', L('🟢 Aprendiz', '🟢 Learner'), L('Siempre eliges entre opciones. Para empezar.', 'Always multiple choice. To start.')],
+            ['auto', L('🟡 Progresivo', '🟡 Progressive'), L('Opciones al principio; lo que ya sabes, escribiéndolo o diciéndolo.', 'Choices first; what you know, typed or said.')],
+            ['typed', L('🔴 Exacto', '🔴 Exact'), L('Siempre escribes la respuesta, como en el examen.', 'Always type the answer, like the test.')],
+          ] as const, (v) => { set('answerMode', v); settingsScreen(root, go); }),
+          h('small', { class: 'muted' }, L('Cuando conozcas la mitad, la app te propone subir a Progresivo.', 'The app suggests Progressive when you know half.'))),
+        toggle(L('Modo 65/20 (solo 20 preguntas)', '65/20 mode (20 questions only)'), 'mode65', L('Para quien tiene 65 años o más y 20 años o más como residente permanente.', 'For age 65+ with 20+ years as a permanent resident.')),
         field(L('Meta diaria (respuestas)', 'Daily goal (answers)'), h('input', { type: 'number', min: 5, max: 200, value: s.dailyGoal, onchange: (e: Event) => set('dailyGoal', Math.max(5, Number((e.target as HTMLInputElement).value) || 20)) })),
         field(L('Fecha de mi examen (opcional)', 'My test date (optional)'), h('input', { type: 'date', value: s.examDate, onchange: (e: Event) => set('examDate', (e.target as HTMLInputElement).value) })),
       ),
@@ -479,7 +495,7 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
               h('span', null, h('strong', null, title), h('small', null, desc)))),
         ),
         voicePicker,
-        field(L('Sonidos', 'Sounds'), h('input', { type: 'checkbox', checked: s.sound, onchange: (e: Event) => set('sound', (e.target as HTMLInputElement).checked) })),
+        toggle(L('Sonidos', 'Sounds'), 'sound'),
         h('button', { class: 'btn ghost', onclick: async () => { void speak('Hello! What is the form of government of the United States?'); if (!(await hasEnglishVoice())) toast(L('No encuentro voz en inglés. En Android: Ajustes → Idioma → Texto a voz → instala inglés.', 'No English voice found. Install one in Android Settings → Text-to-speech.'), 5000); } }, L('🔊 Probar voz en inglés', '🔊 Test English voice')),
       ),
       h('section', { class: 'card stack' },
@@ -536,8 +552,8 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
 
 function importDialog(root: HTMLElement, go: Go) {
   const ta = h('textarea', { class: 'answer-input', rows: 6, placeholder: L('Pega aquí el texto copiado', 'Paste the copied text here') });
-  const close = modal(h('div', { class: 'stack' }, h('h2', null, L('Pegar progreso', 'Paste progress')), h('p', { class: 'muted' }, L('Esto reemplaza el progreso de este teléfono.', 'This replaces the progress on this device.')), ta,
-    h('button', { class: 'btn primary', onclick: async () => { const ok = await Store.importJson(ta.value); toast(ok ? L('Progreso recuperado ✓', 'Progress restored ✓') : L('Ese texto no es un progreso válido.', 'That text is not valid progress.')); if (ok) { close(); settingsScreen(root, go); } } }, L('Recuperar', 'Restore'))));
+  const close = modal(h('div', { class: 'stack' }, h('p', { class: 'muted' }, L('Esto reemplaza el progreso de este teléfono.', 'This replaces the progress on this device.')), ta,
+    h('button', { class: 'btn primary', onclick: async () => { const ok = await Store.importJson(ta.value); toast(ok ? L('Progreso recuperado ✓', 'Progress restored ✓') : L('Ese texto no es un progreso válido.', 'That text is not valid progress.')); if (ok) { close(); settingsScreen(root, go); } } }, L('Recuperar', 'Restore'))), { title: L('📥 Pegar progreso', '📥 Paste progress') });
 }
 
 /** Ventana con la versión nueva de la app y el botón para descargarla. */
@@ -557,8 +573,8 @@ export function showAppUpdate(rel: Release): void {
         h('li', null, L('Ábrelo y toca "Instalar" (o "Actualizar").', 'Open it and tap "Install" (or "Update").')),
         h('li', null, L('Si Android lo pide, permite "Instalar apps desconocidas" para tu navegador (solo la primera vez).', 'If asked, allow "Install unknown apps" for your browser (first time only).')),
       ),
-      h('button', { class: 'btn primary big', onclick: () => openDownload(rel.apkUrl) }, L('⬇️ Descargar e instalar', '⬇️ Download and install')),
       h('button', { class: 'link', onclick: () => openDownload(RELEASES_URL) }, L('Ver en GitHub', 'View on GitHub')),
     ),
+    { title: L('Actualización', 'Update'), footer: h('button', { class: 'btn primary big', onclick: () => openDownload(rel.apkUrl) }, L('⬇️ Descargar e instalar', '⬇️ Download and install')) },
   );
 }

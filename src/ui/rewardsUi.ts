@@ -13,31 +13,42 @@ import { stickerEl } from './sticker';
 // Álbum, regalos y medallas. Los stickers, sus nombres y sus datos son los de
 // Star Boy, a propósito: para que papá e hijo hablen de los mismos stickers.
 
-/** El sticker en inglés: cómo se escribe, cómo suena y una frase corta (nivel A1). */
-function englishBlock(s: Sticker): HTMLElement | null {
+/** Cómo se escribe y cómo suena la palabra del sticker, con su deletreo. */
+function englishWord(s: Sticker): HTMLElement | null {
   const en = stickerEn(s.id);
   if (!en) return null;
   const letters = en.word.replace(/[^A-Za-z]/g, '').toUpperCase().split('');
   const letterEls = letters.map((c) => h('span', { class: 'letter' }, c));
-  const lineWords = words(en.line);
+  return h('div', { class: 'en-card' },
+    h('div', { class: 'en-top' },
+      h('button', { class: 'en-word', lang: 'en', onclick: () => void speakWord(en.word), 'aria-label': L('Escuchar', 'Listen') }, en.word, h('span', { class: 'en-play' }, '🔊')),
+      h('p', { class: 'en-say' }, L('se dice ', 'sounds like '), h('b', null, en.say)),
+    ),
+    h('div', { class: 'en-spell' },
+      h('div', { class: 'letters', 'aria-label': L('Deletreo', 'Spelling') }, letterEls),
+      h('button', { class: 'pill-btn', onclick: () => void speakLetters(letters, (i) => letterEls.forEach((el, j) => el.classList.toggle('on', j === i))) }, L('🔤 Deletrear', '🔤 Spell')),
+    ),
+  );
+}
+
+/** El dato del sticker: en español y una frase corta en inglés (nivel A1) para tocar palabra por palabra. */
+function factCard(s: Sticker): HTMLElement {
+  const en = stickerEn(s.id);
+  const lineWords = en ? words(en.line) : [];
   const chips = lineWords.map((w) => h('button', { class: 'word', lang: 'en', onclick: () => void speakWord(w) }, w));
-  return h('div', { class: 'en-block' },
-    h('p', { class: 'en-head' }, L('🔤 En inglés', '🔤 In English')),
-    h('button', { class: 'en-word', lang: 'en', onclick: () => void speakWord(en.word) }, en.word, h('span', null, ' 🔊')),
-    h('p', { class: 'en-say' }, L('Se dice: ', 'Sounds like: '), h('b', null, en.say)),
-    h('div', { class: 'letters', 'aria-label': L('Deletreo', 'Spelling') }, letterEls),
-    h('div', { class: 'row en-btns' },
-      h('button', { class: 'btn ghost small', onclick: () => void speakWord(en.word) }, L('🐢 Escuchar', '🐢 Listen')),
-      h('button', { class: 'btn ghost small', onclick: () => void speakLetters(letters, (i) => letterEls.forEach((el, j) => el.classList.toggle('on', j === i))) }, L('🔤 Deletrear', '🔤 Spell it')),
+  return h('div', { class: 'fact-card' },
+    h('div', { class: 'fact-row' },
+      h('p', { class: 'fact' }, s.fact),
+      h('button', { class: 'icon-btn small', 'aria-label': L('Escuchar el dato', 'Hear the fact'), onclick: () => void speak(`${s.name}. ${s.fact}`, 'es-US') }, '🔊'),
     ),
-    h('div', { class: 'say-line' },
+    en ? h('div', { class: 'fact-en' },
+      h('p', { class: 'fact-label' }, L('🗣️ En inglés fácil', '🗣️ Easy English')),
       h('div', { class: 'words' }, chips),
-      h('p', { class: 'a-es' }, s.fact),
       h('div', { class: 'row say-btns' },
-        h('button', { class: 'btn ghost small', onclick: () => void speak(en.line, 'en-US', 'a1') }, L('🐢 Frase despacio', '🐢 Slow sentence')),
-        h('button', { class: 'btn ghost small', onclick: () => void speakWords(lineWords, (i) => chips.forEach((c, j) => c.classList.toggle('on', j === i))) }, L('👆 Palabra por palabra', '👆 Word by word')),
+        h('button', { class: 'pill-btn', onclick: () => void speak(en.line, 'en-US', 'a1') }, L('🐢 Despacio', '🐢 Slow')),
+        h('button', { class: 'pill-btn', onclick: () => void speakWords(lineWords, (i) => chips.forEach((c, j) => c.classList.toggle('on', j === i))) }, L('👆 Palabra por palabra', '👆 Word by word')),
       ),
-    ),
+    ) : null,
   );
 }
 
@@ -50,17 +61,17 @@ export function celebrate(gain: StickerGain, after?: () => void): void {
     h(
       'div',
       { class: 'center celebrate' },
-      h('p', { class: 'eyebrow' }, L('¡Sticker nuevo!', 'New sticker!')),
-      stickerEl(s, { size: 150 }),
+      stickerEl(s, { size: 140 }),
       h('h2', null, s.name),
-      h('p', { class: 'rarity', style: `color:${RARITY_INFO[s.rarity].css}` }, RARITY_INFO[s.rarity].name),
+      h('span', { class: 'rarity-chip', style: `--r:${RARITY_INFO[s.rarity].css}` }, RARITY_INFO[s.rarity].name),
+      englishWord(s),
       h('p', { class: 'fact' }, s.fact),
-      stickerEn(s.id) ? h('p', { class: 'en-mini', lang: 'en' }, L('🔤 En inglés: ', '🔤 In English: '), h('b', null, stickerEn(s.id)!.word), h('span', { class: 'muted' }, ` · ${L('se dice', 'sounds like')} ${stickerEn(s.id)!.say}`)) : null,
       h('p', { class: 'talk' }, L('💬 Pregúntale a tu hijo: ¿ya tiene este sticker en Star Boy?', '💬 Ask your child: do they have this sticker in Star Boy?')),
       gain.opened.map((c) => h('p', { class: 'opened' }, L(`📖 ¡Se abrió la página "${c.name}"!`, `📖 New page unlocked: "${c.name}"!`))),
-      h('button', { class: 'btn primary big', onclick: () => close() }, L('¡Genial!', 'Awesome!')),
     ),
     {
+      title: L('¡Sticker nuevo!', 'New sticker!'),
+      footer: h('button', { class: 'btn primary big', onclick: () => close() }, L('¡Genial!', 'Awesome!')),
       onClose: () => {
         stopSpeech();
         const [leg, ...rest] = gain.legendaries;
@@ -77,7 +88,8 @@ export function celebrate(gain: StickerGain, after?: () => void): void {
 export function showGift(after?: () => void): void {
   const box = h('div', { class: 'gift-box', role: 'button', tabindex: 0 }, '🎁');
   const close = modal(
-    h('div', { class: 'center' }, h('h2', null, L('¡Un regalo!', 'A gift!')), h('p', null, L('Por estudiar 5 sesiones. Tócalo para abrirlo.', 'For studying 5 sessions. Tap to open.')), box),
+    h('div', { class: 'center' }, h('p', null, L('Por estudiar 5 sesiones. Tócalo para abrirlo.', 'For studying 5 sessions. Tap to open.')), box),
+    { title: L('🎁 ¡Un regalo!', '🎁 A gift!') },
   );
   const open = () => {
     box.classList.add('open');
@@ -96,49 +108,91 @@ export function showGift(after?: () => void): void {
   box.addEventListener('keydown', (e) => e.key === 'Enter' && open());
 }
 
-function stickerDetail(s: Sticker, refresh: () => void) {
-  const have = owns(s.id);
-  const stars = Store.get().stars;
-  const gold = isGold(s.id);
+function stickerDetail(list: Sticker[], start: number, refresh: () => void) {
+  let i = start;
+  const body = h('div', { class: 'sticker-detail' });
+  const foot = h('div', { class: 'foot-inner' });
+  const title = h('span', null);
+  const prev = h('button', { class: 'nav-btn', 'aria-label': L('Anterior', 'Previous'), onclick: () => move(-1) }, '‹');
+  const next = h('button', { class: 'nav-btn', 'aria-label': L('Siguiente', 'Next'), onclick: () => move(1) }, '›');
   let close = () => {};
-  const content = h(
-    'div',
-    { class: 'center' },
-    stickerEl(s, { size: 150, hidden: !have, gold }),
-    h('h2', null, have ? s.name : '???'),
-    h('p', { class: 'rarity', style: `color:${RARITY_INFO[s.rarity].css}` }, RARITY_INFO[s.rarity].name, gold ? ' · ✨ ' + L('Dorado', 'Golden') : ''),
-    have ? h('p', { class: 'fact' }, s.fact) : null,
-    have ? h('button', { class: 'btn ghost', onclick: () => void speak(`${s.name}. ${s.fact}`, 'es-US') }, L('🔊 Escuchar el dato', '🔊 Hear the fact')) : null,
-    have ? englishBlock(s) : null,
-    !have && s.rarity === 'legendario'
-      ? h('p', { class: 'muted' }, L('Se gana al completar una página del álbum.', 'Earned by completing an album page.'))
-      : null,
-    !have && s.rarity !== 'legendario'
-      ? h('button', {
-          class: 'btn primary big', disabled: stars < s.cost,
-          onclick: () => {
-            const gain = buySticker(s);
-            close();
-            if (gain) celebrate(gain, refresh);
-          },
-        }, stars >= s.cost ? L(`Conseguir por ${s.cost} ⭐`, `Get it for ${s.cost} ⭐`) : L(`Faltan ${s.cost - stars} ⭐`, `${s.cost - stars} ⭐ to go`))
-      : null,
-    have && !gold
-      ? h('button', {
-          class: 'btn gold', disabled: stars < GOLD_COST[s.rarity],
-          onclick: () => {
-            if (makeGold(s)) {
-              Sfx.fanfare();
-              confetti(40);
-              close();
-              refresh();
-              toast(L(`✨ ¡${s.name} ahora es dorado!`, `✨ ${s.name} is now golden!`));
-            }
-          },
-        }, L(`✨ Hacerlo dorado (${GOLD_COST[s.rarity]} ⭐)`, `✨ Make it golden (${GOLD_COST[s.rarity]} ⭐)`))
-      : null,
-  );
-  close = modal(content, { onClose: stopSpeech });
+
+  const draw = () => {
+    stopSpeech();
+    const s = list[i];
+    const have = owns(s.id);
+    const stars = Store.get().stars;
+    const gold = isGold(s.id);
+    const rar = RARITY_INFO[s.rarity];
+    title.textContent = `${i + 1} / ${list.length}`;
+    prev.disabled = i === 0;
+    next.disabled = i === list.length - 1;
+    clear(body);
+    body.append(h('div', { class: 'sd-wrap' },
+      h('div', { class: 'sd-hero' },
+        stickerEl(s, { size: 120, hidden: !have, gold }),
+        h('div', { class: 'sd-name' },
+          h('h2', null, have ? s.name : '???'),
+          h('span', { class: 'rarity-chip', style: `--r:${rar.css}` }, rar.name, gold ? ' · ✨ ' + L('Dorado', 'Golden') : ''),
+        ),
+      ),
+      have ? englishWord(s) : null,
+      have ? factCard(s) : null,
+      !have ? h('p', { class: 'muted center sd-locked' },
+        s.rarity === 'legendario'
+          ? L('🌟 Se gana al completar una página del álbum.', '🌟 Earned by completing an album page.')
+          : L('Consíguelo con tus estrellas para ver su nombre, cómo se dice en inglés y su dato curioso.', 'Get it with your stars to see its name, English word and fun fact.')) : null,
+    ));
+    clear(foot);
+    if (!have && s.rarity !== 'legendario')
+      foot.append(h('button', {
+        class: 'btn primary big', disabled: stars < s.cost,
+        onclick: () => { const gain = buySticker(s); close(); if (gain) celebrate(gain, refresh); },
+      }, stars >= s.cost ? L(`Conseguir por ${s.cost} ⭐`, `Get it for ${s.cost} ⭐`) : L(`Te faltan ${s.cost - stars} ⭐ (tienes ${stars})`, `${s.cost - stars} ⭐ to go (you have ${stars})`)));
+    else if (have && !gold)
+      foot.append(h('button', {
+        class: 'btn gold', disabled: stars < GOLD_COST[s.rarity],
+        onclick: () => {
+          if (!makeGold(s)) return;
+          Sfx.fanfare();
+          confetti(40);
+          refresh();
+          toast(L(`✨ ¡${s.name} ahora es dorado!`, `✨ ${s.name} is now golden!`));
+          draw();
+        },
+      }, stars >= GOLD_COST[s.rarity]
+        ? L(`✨ Hacerlo dorado (${GOLD_COST[s.rarity]} ⭐)`, `✨ Make it golden (${GOLD_COST[s.rarity]} ⭐)`)
+        : L(`✨ Dorado: te faltan ${GOLD_COST[s.rarity] - stars} ⭐`, `✨ Golden: ${GOLD_COST[s.rarity] - stars} ⭐ to go`)));
+    foot.parentElement?.classList.toggle('empty', !foot.childElementCount);
+    body.parentElement?.scrollTo?.(0, 0);
+  };
+  const move = (d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= list.length) return;
+    i = j;
+    body.classList.remove('slide-l', 'slide-r');
+    void body.offsetWidth;
+    body.classList.add(d > 0 ? 'slide-l' : 'slide-r');
+    draw();
+  };
+  // deslizar a los lados pasa de sticker
+  let x0 = -1, yS = 0;
+  body.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; yS = e.touches[0].clientY; }, { passive: true });
+  body.addEventListener('touchend', (e) => {
+    if (x0 < 0) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - yS;
+    x0 = -1;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5) move(dx < 0 ? 1 : -1);
+  });
+  const onKey = (e: KeyboardEvent) => { if (e.key === 'ArrowLeft') move(-1); if (e.key === 'ArrowRight') move(1); };
+  window.addEventListener('keydown', onKey);
+
+  close = modal(body, {
+    title: h('div', { class: 'sd-nav' }, prev, title, next),
+    footer: foot,
+    onClose: () => { stopSpeech(); window.removeEventListener('keydown', onKey); },
+  });
+  draw();
 }
 
 /** Pantalla del álbum. */
@@ -167,7 +221,7 @@ export function albumScreen(root: HTMLElement, onBack: () => void): void {
       'div',
       { class: 'sticker-grid' },
       current.stickers.map((s) =>
-        h('button', { class: `slot${owns(s.id) ? ' have' : ''}`, onclick: () => stickerDetail(s, render) },
+        h('button', { class: `slot${owns(s.id) ? ' have' : ''}`, onclick: () => stickerDetail(current.stickers, current.stickers.indexOf(s), render) },
           stickerEl(s, { size: 70, hidden: !owns(s.id), gold: isGold(s.id) }),
           h('span', { class: 'slot-name' }, owns(s.id) ? s.name : s.rarity === 'legendario' ? '🌟' : `${s.cost} ⭐`),
           owns(s.id) && stickerEn(s.id) ? h('span', { class: 'slot-en', lang: 'en' }, stickerEn(s.id)!.word) : null,
@@ -179,8 +233,7 @@ export function albumScreen(root: HTMLElement, onBack: () => void): void {
         'div',
         { class: 'screen' },
         topBar(L('Mi álbum', 'My album'), onBack),
-        h('p', { class: 'muted center' }, L(`Los mismos stickers de Star Boy · ${total} conseguidos`, `Same stickers as Star Boy · ${total} collected`)),
-        h('p', { class: 'muted center small' }, L('🔤 Toca un sticker para aprender cómo se dice y se escribe en inglés.', '🔤 Tap a sticker to learn it in English.')),
+        h('p', { class: 'album-sub' }, L(`${total} stickers · los mismos de Star Boy. Toca uno para aprenderlo en inglés.`, `${total} stickers · same as Star Boy. Tap one to learn it in English.`)),
         tabs,
         h('div', { class: 'page-head' }, h('h2', null, `${current.icon} ${current.name}`), current === LEGENDARIES ? null : h('span', null, `${ownedIn(current)}/${current.stickers.length}`)),
         current === LEGENDARIES ? null : bar(ownedIn(current), current.stickers.length),

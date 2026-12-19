@@ -76,9 +76,9 @@ function sayLine(text: string, es?: string): HTMLElement {
     h('div', { class: 'words' }, chips),
     es && !isEn() ? h('p', { class: 'a-es' }, es) : null,
     h('div', { class: 'row say-btns' },
-      h('button', { class: 'btn ghost small', onclick: () => void speak(text, 'en-US', 'a1') }, L('🐢 Despacio', '🐢 Slow')),
-      h('button', { class: 'btn ghost small', onclick: () => void speakWords(list, mark) }, L('👆 Palabra por palabra', '👆 Word by word')),
-      h('button', { class: 'btn ghost small', onclick: () => void speak(text, 'en-US', 'natural') }, L('🗣️ Normal', '🗣️ Normal')),
+      h('button', { class: 'pill-btn', onclick: () => void speak(text, 'en-US', 'a1') }, L('🐢 Despacio', '🐢 Slow')),
+      h('button', { class: 'pill-btn', onclick: () => void speakWords(list, mark) }, L('👆 Palabra por palabra', '👆 Word by word')),
+      h('button', { class: 'pill-btn', onclick: () => void speak(text, 'en-US', 'natural') }, L('🗣️ Normal', '🗣️ Normal')),
     ),
   );
 }
@@ -89,13 +89,12 @@ export function pronunciation(q: Question): void {
   const list = (r.display ?? r.a).slice(0, 4);
   modal(
     h('div', { class: 'stack pron' },
-      h('h2', null, L('🗣️ Practica la pronunciación', '🗣️ Practice pronunciation')),
       h('p', { class: 'muted small' }, L('1. Escucha despacio.  2. Repite en voz alta.  3. Toca una palabra para oírla sola.  4. Cuando te salga, prueba a velocidad normal.', '1. Listen slowly. 2. Repeat out loud. 3. Tap a word to hear it alone. 4. Then try normal speed.')),
       h('h3', null, L('Pregunta', 'Question')),
       sayLine(q.q, q.qEs),
       h('h3', null, list.length > 1 ? L('Respuestas', 'Answers') : L('Respuesta', 'Answer')),
       list.map((a, i) => sayLine(answerForSpeech(a), q.dyn ? undefined : r.aEs[i])),
     ),
-    { wide: true, onClose: stopSpeech },
+    { wide: true, onClose: stopSpeech, title: L('🗣️ Practica la pronunciación', '🗣️ Practice pronunciation') },
   );
 }

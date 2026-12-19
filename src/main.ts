@@ -63,8 +63,8 @@ function welcome() {
         h('li', null, L('⭐ Gana estrellas y colecciona los mismos stickers que tu hijo en Star Boy.', '⭐ Earn stars and collect the same stickers as your child in Star Boy.')),
       ),
       h('p', { class: 'muted small' }, L('Todo se guarda en este teléfono y funciona sin internet.', 'Everything is saved on this device and works offline.')),
-      h('button', { class: 'btn primary big', onclick: () => close() }, L('¡Empezar!', 'Let’s start!')),
     ),
+    { footer: h('button', { class: 'btn primary big', onclick: () => close() }, L('¡Empezar!', 'Let’s start!')) },
   );
 }
 

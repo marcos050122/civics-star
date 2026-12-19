@@ -1,5 +1,13 @@
 # Novedades
 
+## 1.5.0
+- Interfaz renovada. Todas las ventanas tienen botón ✕ para cerrar; en el teléfono suben desde abajo y se cierran deslizándolas hacia abajo o con el botón atrás.
+- Sticker rediseñado: todo cabe sin bajar (nombre, cómo se dice y se escribe en inglés, deletreo, dato y frase en inglés fácil). Pasa al siguiente con las flechas ‹ › o deslizando a los lados.
+- El botón de conseguir o hacer dorado queda siempre visible abajo.
+- Inicio más claro: tu progreso en 4 cajitas de colores y la meta de hoy con su barra.
+- Ajustes más fáciles: interruptores de sí/no y el tipo de respuesta en tarjetas.
+- Practicar la pronunciación más compacta.
+
 ## 1.4.1
 - Arreglado: en las respuestas que son números (como "Two (2)" o "Six (6) years") la voz ya no repite el número dos veces.
 

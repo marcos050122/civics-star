@@ -50,9 +50,21 @@ export function closeTopModal(): boolean {
 export function dropAllModals(): void {
   openModals.length = 0;
   document.querySelectorAll('.modal-back').forEach((m) => m.remove());
+  document.body.classList.remove('modal-open');
 }
 
-export function modal(content: Node, opts: { onClose?: () => void; wide?: boolean } = {}): () => void {
+export interface ModalOpts {
+  onClose?: () => void;
+  wide?: boolean;
+  /** título en la barra de arriba (junto al ✕) */
+  title?: string | Node;
+  /** botones fijos abajo (siempre visibles, sin tener que bajar) */
+  footer?: Node | null;
+  /** algo a la izquierda del título (p. ej. flechas ‹ ›) */
+  lead?: Node | null;
+}
+
+export function modal(content: Node, opts: ModalOpts = {}): () => void {
   let closed = false;
   const close = () => {
     if (closed) return;
@@ -60,14 +72,38 @@ export function modal(content: Node, opts: { onClose?: () => void; wide?: boolea
     const i = openModals.indexOf(close);
     if (i >= 0) openModals.splice(i, 1);
     back.classList.add('out');
-    setTimeout(() => back.remove(), 180);
+    setTimeout(() => back.remove(), 200);
+    if (!openModals.length) document.body.classList.remove('modal-open');
     window.removeEventListener('keydown', onKey);
     opts.onClose?.();
   };
   const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close();
-  const box = h('div', { class: `modal${opts.wide ? ' wide' : ''}`, role: 'dialog', 'aria-modal': 'true' }, content);
+  const head = h('div', { class: 'modal-head' },
+    opts.lead ?? null,
+    h('div', { class: 'modal-title' }, opts.title ?? ''),
+    h('button', { class: 'modal-x', 'aria-label': L('Cerrar', 'Close'), onclick: () => close() }, '✕'),
+  );
+  const body = h('div', { class: 'modal-body' }, content);
+  const foot = opts.footer ? h('div', { class: 'modal-foot' }, opts.footer) : null;
+  const box = h('div', { class: `modal${opts.wide ? ' wide' : ''}`, role: 'dialog', 'aria-modal': 'true' }, head, body, foot);
   const back = h('div', { class: 'modal-back', onclick: (e: Event) => e.target === back && close() }, box);
+  // en el teléfono es una hoja que sube desde abajo: deslizarla hacia abajo la cierra
+  let y0 = -1;
+  head.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+  head.addEventListener('touchmove', (e) => {
+    if (y0 < 0) return;
+    const dy = Math.max(0, e.touches[0].clientY - y0);
+    box.style.transform = `translateY(${dy}px)`;
+  }, { passive: true });
+  head.addEventListener('touchend', (e) => {
+    if (y0 < 0) return;
+    const dy = e.changedTouches[0].clientY - y0;
+    y0 = -1;
+    box.style.transform = '';
+    if (dy > 90) close();
+  });
   document.body.appendChild(back);
+  document.body.classList.add('modal-open');
   window.addEventListener('keydown', onKey);
   openModals.push(close);
   return close;
