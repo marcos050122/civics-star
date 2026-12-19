@@ -193,7 +193,7 @@ export function medalsScreen(root: HTMLElement, onBack: () => void): void {
 
 export function topBar(title: string, onBack: () => void, extra?: Node): HTMLElement {
   return h('div', { class: 'topbar' },
-    h('button', { class: 'icon-btn', 'aria-label': L('Atrás', 'Back'), onclick: onBack }, '←'),
+    h('button', { class: 'icon-btn', 'data-back': '', 'aria-label': L('Atrás', 'Back'), onclick: onBack }, '←'),
     h('h1', null, title),
     extra ?? h('span', { class: 'star-pill' }, `⭐ ${Store.get().stars}`),
   );

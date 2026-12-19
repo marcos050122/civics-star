@@ -257,3 +257,4 @@ details.review.ok { border-left: 5px solid var(--green); }
 }
 .notice.level-up { border-color: var(--green); background: var(--green-l); display: flex; flex-direction: column; gap: 8px; font-weight: 500; }
 .notice.level-up p { margin: 0; }
+.share-btn { width: 100%; margin-top: 4px; }

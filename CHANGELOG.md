@@ -1,5 +1,9 @@
 # Novedades
 
+## 1.2.0
+- El botón atrás de Android ahora regresa dentro de la app. En el inicio, tócalo dos veces para salir.
+- Nuevo botón "Compartir Civics Star": envía el enlace de descarga por WhatsApp, mensaje o correo.
+
 ## 1.1.1
 - Las actualizaciones de la app se ven al instante al abrirla (sin quedarse con la versión anterior en memoria).
 

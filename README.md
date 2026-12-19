@@ -67,6 +67,8 @@ Repositorio: https://github.com/marcos050122/civics-star — en el teléfono, **
 
 **Llave de firma**: `C:\Users\josel\CivicsStar-firma` (fuera del repo; haz copia de seguridad). En GitHub: secretos `KEYSTORE_BASE64` y `KEYSTORE_PASSWORD`. Todas las versiones usan la misma llave; si se pierde, habría que reinstalar desde cero.
 
+**Página de descarga** (para compartir): https://marcos050122.github.io/civics-star/ — carpeta `docs/` (GitHub Pages). El botón usa `releases/latest/download/CivicsStar.apk`, así siempre baja la última versión.
+
 **Canales**: la APK de GitHub se compila con `VITE_CHANNEL=github` (muestra "Descargar e instalar"). Para Play Store se compilará con `VITE_CHANNEL=play` (sin ese botón: Play no permite auto-actualizarse).
 
 ## Comandos

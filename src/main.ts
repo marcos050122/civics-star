@@ -7,13 +7,14 @@ import { canSelfUpdate, checkAppUpdate, pendingRelease } from './core/appUpdate'
 import { rollDay } from './core/rewards';
 import { stopSpeech } from './core/speech';
 import { Store } from './core/store';
-import { h, L, modal } from './ui/dom';
+import { setupBackButton } from './core/backButton';
+import { dropAllModals, h, L, modal } from './ui/dom';
 import { albumScreen, medalsScreen } from './ui/rewardsUi';
 import {
   exploreScreen, homeScreen, learnScreen, mockScreen, practice, progressScreen, settingsScreen, weakDrill, type Go,
 } from './ui/screens';
 
-// Rutas con "#": el botón atrás de Android y del navegador funcionan solos.
+// Rutas con "#". El botón atrás de Android lo maneja core/backButton.ts.
 
 const root = document.getElementById('app')!;
 
@@ -40,7 +41,7 @@ const go: Go = (route) => {
 
 function render() {
   stopSpeech();
-  document.querySelectorAll('.modal-back').forEach((m) => m.remove());
+  dropAllModals();
   const route = location.hash.slice(1) || 'home';
   (routes[route] ?? routes.home)(go);
   root.scrollTo?.(0, 0);
@@ -89,6 +90,7 @@ async function boot() {
   await ContentStore.load();
   rollDay();
   window.addEventListener('hashchange', render);
+  setupBackButton(() => location.hash.slice(1) || 'home', go);
   render();
   if (!Store.get().sessions && !Store.get().history.length && !localStorage.getItem('cs-welcomed')) {
     localStorage.setItem('cs-welcomed', '1');

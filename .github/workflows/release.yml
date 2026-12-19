@@ -11,6 +11,7 @@ name: Publicar versión
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**']
   workflow_dispatch:
 
 permissions:
@@ -73,6 +74,8 @@ jobs:
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK" || { echo "::error::La APK no salió firmada"; exit 1; }
           cp "$APK" "$GITHUB_WORKSPACE/CivicsStar-${{ steps.v.outputs.version }}.apk"
+          # nombre fijo: el enlace .../releases/latest/download/CivicsStar.apk siempre baja la última
+          cp "$APK" "$GITHUB_WORKSPACE/CivicsStar.apk"
 
       - name: Publicar release
         if: steps.v.outputs.new == 'true'
@@ -80,4 +83,4 @@ jobs:
         run: |
           V=${{ steps.v.outputs.version }}
           awk -v v="$V" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
-          gh release create "v$V" "CivicsStar-$V.apk" --title "Civics Star $V" --notes-file notes.md --latest
+          gh release create "v$V" "CivicsStar-$V.apk" CivicsStar.apk --title "Civics Star $V" --notes-file notes.md --latest

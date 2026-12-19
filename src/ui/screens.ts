@@ -1,4 +1,5 @@
 import { ContentStore, answersFor } from '../core/content';
+import { shareApp, shareUrl } from '../core/share';
 import { APP_VERSION, RELEASES_URL, canSelfUpdate, checkAppUpdate, openDownload, pendingRelease, type Release } from '../core/appUpdate';
 import { grade } from '../core/grade';
 import { GIFT_EVERY, albumHasNews, claimableMedals, finishSession, nextGoal } from '../core/rewards';
@@ -92,6 +93,7 @@ export function homeScreen(root: HTMLElement, go: Go): void {
         h('div', { class: 'grow' }, h('p', null, L(`Regalo sorpresa: ${save.gift}/${GIFT_EVERY} sesiones`, `Surprise gift: ${save.gift}/${GIFT_EVERY} sessions`)), bar(save.gift, GIFT_EVERY, 'gold')),
         goal ? h('button', { class: 'goal-mini', onclick: () => go('album') }, stickerEl(goal, { size: 40, hidden: save.stars < goal.cost }), h('span', null, `${Math.min(save.stars, goal.cost)}/${goal.cost} ⭐`)) : null,
       ),
+      h('button', { class: 'btn ghost share-btn', onclick: () => void shareApp() }, L('📤 Compartir Civics Star con alguien', '📤 Share Civics Star')),
     ),
   );
 }
@@ -236,7 +238,7 @@ function runMock(root: HTMLElement, go: Go, ask: number, passAt: number, failAt:
       root.appendChild(
         h('div', { class: 'screen session' },
           h('div', { class: 'session-top' },
-            h('button', { class: 'icon-btn', onclick: () => { if (confirm(L('¿Terminar el simulacro?', 'End the mock interview?'))) go('home'); } }, '✕'),
+            h('button', { class: 'icon-btn', 'data-back': '', onclick: () => { if (confirm(L('¿Terminar el simulacro?', 'End the mock interview?'))) go('home'); } }, '✕'),
             h('div', { class: 'grow' }, h('div', { class: 'session-title' }, L(`Pregunta ${i + 1}`, `Question ${i + 1}`)), bar(i, ask)),
             h('span', { class: 'counter ok' }, `✓${right}`), h('span', { class: 'counter ko' }, `✗${wrong}`),
           ),
@@ -259,7 +261,7 @@ function runMock(root: HTMLElement, go: Go, ask: number, passAt: number, failAt:
     root.appendChild(
       h('div', { class: 'screen session' },
         h('div', { class: 'session-top' },
-          h('button', { class: 'icon-btn', onclick: () => { if (confirm(L('¿Terminar el simulacro?', 'End the mock interview?'))) go('home'); } }, '✕'),
+          h('button', { class: 'icon-btn', 'data-back': '', onclick: () => { if (confirm(L('¿Terminar el simulacro?', 'End the mock interview?'))) go('home'); } }, '✕'),
           h('div', { class: 'grow' }, h('div', { class: 'session-title' }, L(`Pregunta ${i + 1}`, `Question ${i + 1}`)), bar(i, ask)),
           h('span', { class: 'counter ok' }, `✓${right}`), h('span', { class: 'counter ko' }, `✗${wrong}`),
         ),
@@ -486,6 +488,12 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
         updateStatus,
         h('button', { class: 'btn primary', onclick: (e: Event) => void checkUpdates(e.currentTarget as HTMLButtonElement) }, L('🔄 Buscar actualizaciones', '🔄 Check for updates')),
         h('p', { class: 'muted small' }, L('Confirma siempre en uscis.gov/citizenship/testupdates antes de tu entrevista.', 'Always confirm at uscis.gov/citizenship/testupdates before your interview.')),
+      ),
+      h('section', { class: 'card stack' },
+        h('h2', null, L('Compartir la app', 'Share the app')),
+        h('p', null, L('Envía el enlace de descarga a un familiar o amigo que también se prepare para la ciudadanía.', 'Send the download link to a friend preparing for citizenship.')),
+        h('button', { class: 'btn primary', onclick: () => void shareApp() }, L('📤 Compartir enlace de descarga', '📤 Share download link')),
+        h('p', { class: 'muted small' }, shareUrl()),
       ),
       h('section', { class: 'card stack' },
         h('h2', null, L('Mi progreso (copia de seguridad)', 'My progress (backup)')),

@@ -56,7 +56,7 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     return h(
       'div',
       { class: 'session-top' },
-      h('button', { class: 'icon-btn', 'aria-label': L('Salir', 'Exit'), onclick: () => confirmExit() }, '✕'),
+      h('button', { class: 'icon-btn', 'data-back': '', 'aria-label': L('Salir', 'Exit'), onclick: () => confirmExit() }, '✕'),
       h('div', { class: 'grow' }, h('div', { class: 'session-title' }, cfg.title), bar(done, total)),
       h('span', { class: 'counter' }, `${left}`),
     );

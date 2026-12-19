@@ -35,8 +35,30 @@ export function clear(el: Element): void {
 }
 
 /** Ventana encima de todo. Devuelve una función para cerrarla. */
+/** Ventanas abiertas (la última arriba): el botón atrás de Android cierra primero la de arriba. */
+const openModals: (() => void)[] = [];
+
+/** Cierra la ventana de arriba. false si no había ninguna abierta. */
+export function closeTopModal(): boolean {
+  const close = openModals[openModals.length - 1];
+  if (!close) return false;
+  close();
+  return true;
+}
+
+/** Quita todas las ventanas al cambiar de pantalla (sin avisar a nadie). */
+export function dropAllModals(): void {
+  openModals.length = 0;
+  document.querySelectorAll('.modal-back').forEach((m) => m.remove());
+}
+
 export function modal(content: Node, opts: { onClose?: () => void; wide?: boolean } = {}): () => void {
+  let closed = false;
   const close = () => {
+    if (closed) return;
+    closed = true;
+    const i = openModals.indexOf(close);
+    if (i >= 0) openModals.splice(i, 1);
     back.classList.add('out');
     setTimeout(() => back.remove(), 180);
     window.removeEventListener('keydown', onKey);
@@ -47,6 +69,7 @@ export function modal(content: Node, opts: { onClose?: () => void; wide?: boolea
   const back = h('div', { class: 'modal-back', onclick: (e: Event) => e.target === back && close() }, box);
   document.body.appendChild(back);
   window.addEventListener('keydown', onKey);
+  openModals.push(close);
   return close;
 }
 
