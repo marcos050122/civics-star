@@ -356,3 +356,31 @@ body.modal-open { overflow: hidden; }
 .celebrate { gap: 10px; }
 .celebrate .en-card { text-align: left; }
 .slot-en { display: block; font-size: .72rem; color: var(--navy); font-weight: 700; }
+
+/* ───────────── Flashcard ───────────── */
+.flash-card { position: relative; border-top: 6px solid var(--navy); padding-top: 26px; display: flex; flex-direction: column; gap: 10px; transform-origin: center; }
+.flash-card:has(.flash-face.back) { border-top-color: var(--green); }
+.flash-face { position: absolute; top: 8px; left: 16px; font: 700 0.7rem system-ui, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--navy); opacity: 0.7; }
+.flash-face.back { color: var(--green); }
+.flash-card .q-block { margin: 0; box-shadow: none; background: #f6f8fc; }
+.flash-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+.pill-btn.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.say-hint { margin: 2px 0; padding: 10px 12px; border-radius: 12px; background: #fff8e1; color: #6b5200; font-size: 0.92rem; }
+.flash-card > .link { align-self: center; }
+.flash-q { margin: 0; font-weight: 600; color: var(--muted); font-size: 0.98rem; }
+.flash-card .answers { margin: 0; }
+.flash-card .center { text-align: center; margin: 4px 0 0; }
+.rate { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rate-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 2px solid; background: #fff; font: 700 0.95rem system-ui, sans-serif; cursor: pointer; line-height: 1.2; }
+.rate-btn b { font-size: 1.7rem; line-height: 1.1; }
+.rate-btn small { font-weight: 500; font-size: 0.75rem; opacity: 0.8; }
+.rate-btn:active { transform: scale(0.96); }
+.rate-btn.again { border-color: var(--red); color: var(--red); background: var(--red-l); }
+.rate-btn.good { border-color: var(--green); color: var(--green); background: var(--green-l); }
+.rate-btn.easy { border-color: var(--gold-d); color: #8a6200; background: #fff6d6; }
+.flash-card .feedback { margin: 0; }
+@keyframes flip-out { from { transform: perspective(900px) rotateY(0); } to { transform: perspective(900px) rotateY(90deg); } }
+@keyframes flip-in { from { transform: perspective(900px) rotateY(-90deg); } to { transform: perspective(900px) rotateY(0); } }
+.flash-card.flip-out { animation: flip-out 0.17s ease-in forwards; }
+.flash-card.flip-in { animation: flip-in 0.25s ease-out; }
+@media (max-width: 520px) { .rate-btn { font-size: 0.85rem; padding: 10px 4px; } }

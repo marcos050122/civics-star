@@ -5,21 +5,28 @@ import type { Question, SectionId } from '../data/questions';
 // Repetición espaciada (sistema de cajas). Cada pregunta sube de caja al
 // acertarla y vuelve atrás al fallarla; cuanto más alta la caja, más tiempo
 // pasa hasta el próximo repaso. Las cajas altas solo se alcanzan recordando la
-// respuesta sin opciones (escribiéndola o diciéndola), como en la entrevista.
+// respuesta sin opciones (flashcard o escribiéndola), como en la entrevista.
+//
+// Camino normal (modo Flashcards): con opciones hasta acertarla 3 veces
+// seguidas (caja 3) y desde ahí en flashcard: la pregunta sin opciones, uno
+// piensa la respuesta, la ve y se califica (no la sé / la sé / muy bien).
 
 const MIN = 60_000;
 /** espera hasta el próximo repaso según la caja */
 export const INTERVALS = [0, 10 * MIN, 24 * 60 * MIN, 3 * 24 * 60 * MIN, 7 * 24 * 60 * MIN, 21 * 24 * 60 * MIN];
 export const MASTERED_BOX = 4;
 
-export type ExerciseKind = 'choice' | 'typed' | 'oral';
+export type ExerciseKind = 'choice' | 'typed' | 'flash';
+
+/** Autoevaluación de la flashcard. */
+export type FlashRating = 'again' | 'good' | 'easy';
 
 /**
  * Hasta qué caja puede subir una pregunta con cada tipo de ejercicio. Con
  * opciones se llega a "la conozco" (3); "dominada" (4+) exige recordarla sin
  * opciones, como en la entrevista.
  */
-const MAX_BOX: Record<ExerciseKind, number> = { choice: 3, typed: 5, oral: 5 };
+const MAX_BOX: Record<ExerciseKind, number> = { choice: 3, typed: 5, flash: 5 };
 export const KNOWN_BOX = 3;
 
 export function newCard(): Card {
@@ -31,7 +38,7 @@ export function cardOf(n: number): Card | undefined {
 }
 
 /** Registra una respuesta (la primera de la pregunta en la sesión). */
-export function record(n: number, correct: boolean, kind: ExerciseKind, now = Date.now()): Card {
+export function record(n: number, correct: boolean, kind: ExerciseKind, now = Date.now(), easy = false): Card {
   const save = Store.get();
   const c = save.cards[n] ?? newCard();
   c.seen += 1;
@@ -39,12 +46,27 @@ export function record(n: number, correct: boolean, kind: ExerciseKind, now = Da
   if (correct) {
     c.right += 1;
     c.streak += 1;
-    if (c.box < MAX_BOX[kind]) c.box += 1;
+    c.fmiss = 0;
+    // "muy bien" en flashcard salta una caja más
+    const step = easy && kind === 'flash' ? 2 : 1;
+    if (c.box < MAX_BOX[kind]) c.box = Math.min(MAX_BOX[kind], c.box + step);
     // si ya estaba más arriba (aprendida escribiendo), acertar con opciones no la baja
   } else {
     c.wrong += 1;
     c.streak = 0;
     c.lapses += 1;
+    if (kind === 'flash' && c.box >= KNOWN_BOX && !(c.fmiss ?? 0)) {
+      // primer fallo en flashcard: sigue en flashcard, pero se repasa pronto
+      c.fmiss = 1;
+      c.box = KNOWN_BOX;
+      c.due = now + INTERVALS[1];
+      save.cards[n] = c;
+      save.todayCount += 1;
+      Store.save();
+      return c;
+    }
+    // segundo fallo seguido (o fallo con opciones): vuelve a opciones
+    c.fmiss = 0;
     c.box = c.box >= 3 ? 1 : 0;
   }
   c.due = now + INTERVALS[c.box];
@@ -52,6 +74,21 @@ export function record(n: number, correct: boolean, kind: ExerciseKind, now = Da
   save.todayCount += 1;
   Store.save();
   return c;
+}
+
+/** Calificación de la flashcard → registro. */
+export function recordFlash(n: number, rating: FlashRating, now = Date.now()): Card {
+  return record(n, rating !== 'again', 'flash', now, rating === 'easy');
+}
+
+/** Segundo fallo de flashcard en la misma sesión: vuelve a practicarse con opciones. */
+export function demoteToChoice(n: number, now = Date.now()): void {
+  const c = Store.get().cards[n];
+  if (!c) return;
+  c.fmiss = 0;
+  c.box = Math.min(c.box, 1);
+  c.due = now;
+  Store.save();
 }
 
 /** Nuevo acierto en el repaso de difíciles: con 3 seguidos deja de ser difícil. */
@@ -93,10 +130,9 @@ export function exerciseFor(q: Question): ExerciseKind {
   const mode = Store.get().settings.answerMode;
   if (mode === 'choice') return 'choice';
   if (mode === 'typed') return 'typed';
+  // modo Flashcards: opciones hasta acertarla 3 veces seguidas, luego flashcard
   const box = cardOf(q.n)?.box ?? 0;
-  if (box < KNOWN_BOX) return 'choice';
-  if (box === KNOWN_BOX) return 'typed';
-  return 'oral';
+  return box < KNOWN_BOX ? 'choice' : 'flash';
 }
 
 /** Práctica del día: primero lo que toca repasar, luego algunas nuevas. */
@@ -115,7 +151,7 @@ export function buildDailySession(size = 15, maxNew = 5): { questions: Question[
   return { questions: shuffle(list), fresh: new Set(fresh.map((q) => q.n)) };
 }
 
-/** ¿Ya conviene pasar a escribir? (modo Aprendiz y conoce la mitad o más eligiendo) */
+/** ¿Ya conviene pasar a flashcards? (modo Aprendiz y conoce la mitad o más eligiendo) */
 export function readyForTyping(): boolean {
   if (Store.get().settings.answerMode !== 'choice') return false;
   const s = stats();

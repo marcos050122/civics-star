@@ -8,7 +8,7 @@ vi.mock('localforage', () => {
 const { QUESTIONS, SECTIONS } = await import('../src/data/questions');
 const { BUNDLED, validateContent, answersFor } = await import('../src/core/content');
 const { currentHolders, OFFICIALS, STATES } = await import('../src/data/officials');
-const { record, cardOf, binomAtLeast, choicesFor, MASTERED_BOX } = await import('../src/core/srs');
+const { record, recordFlash, demoteToChoice, exerciseFor, cardOf, binomAtLeast, choicesFor, MASTERED_BOX } = await import('../src/core/srs');
 const { Store, defaultSave } = await import('../src/core/store');
 const { COLLECTIONS } = await import('../src/data/stickers');
 
@@ -69,6 +69,42 @@ describe('repetición espaciada', () => {
     expect(cardOf(2)!.box).toBe(1);
     expect(cardOf(2)!.lapses).toBe(1);
   });
+  it('flashcard tras 3 aciertos seguidos con opciones', () => {
+    Store.get().settings.answerMode = 'auto';
+    const q = QUESTIONS.find((x) => x.n === 3)!;
+    record(3, true, 'choice');
+    record(3, true, 'choice');
+    expect(exerciseFor(q)).toBe('choice');
+    record(3, false, 'choice'); // falla: el contador vuelve a 0
+    expect(cardOf(3)!.box).toBe(0);
+    for (let i = 0; i < 3; i++) record(3, true, 'choice');
+    expect(exerciseFor(q)).toBe('flash');
+  });
+  it('flashcard: "muy bien" salta una caja; 2 fallos seguidos vuelven a opciones', () => {
+    Store.get().settings.answerMode = 'auto';
+    const q = QUESTIONS.find((x) => x.n === 4)!;
+    for (let i = 0; i < 3; i++) record(4, true, 'choice');
+    recordFlash(4, 'easy');
+    expect(cardOf(4)!.box).toBe(5);
+    recordFlash(4, 'again'); // primer fallo: baja a 3 pero sigue en flashcard
+    expect(cardOf(4)!.box).toBe(3);
+    expect(exerciseFor(q)).toBe('flash');
+    recordFlash(4, 'again'); // segundo seguido: vuelve a opciones
+    expect(exerciseFor(q)).toBe('choice');
+    for (let i = 0; i < 2; i++) record(4, true, 'choice');
+    recordFlash(4, 'again');
+    recordFlash(4, 'good'); // acertar reinicia los fallos
+    recordFlash(4, 'again');
+    expect(exerciseFor(q)).toBe('flash');
+    demoteToChoice(4);
+    expect(exerciseFor(q)).toBe('choice');
+  });
+  it('modo solo opciones nunca muestra flashcard', () => {
+    Store.get().settings.answerMode = 'choice';
+    for (let i = 0; i < 3; i++) record(5, true, 'choice');
+    expect(exerciseFor(QUESTIONS.find((x) => x.n === 5)!)).toBe('choice');
+    Store.get().settings.answerMode = 'auto';
+  });
   it('opciones incluyen la correcta y 4 en total', () => {
     for (const q of QUESTIONS.filter((x) => !x.dyn || x.dyn !== 'rep')) {
       const { options, correct } = choicesFor(q);
@@ -85,7 +121,7 @@ describe('repetición espaciada', () => {
 
 describe('modo de respuesta', () => {
   it('empieza en Aprendiz (solo opciones)', () => {
-    expect(defaultSave().settings.answerMode).toBe('choice');
+    expect(defaultSave().settings.answerMode).toBe('auto');
   });
 });
 

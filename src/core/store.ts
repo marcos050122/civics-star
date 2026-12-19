@@ -21,6 +21,8 @@ export interface Card {
   /** veces que se olvidó: > 0 y racha < 3 → "pregunta difícil" */
   lapses: number;
   last: number;
+  /** fallos seguidos en flashcard (al segundo vuelve a opciones) */
+  fmiss?: number;
 }
 
 export interface HistoryItem {
@@ -50,9 +52,11 @@ export interface Settings {
   /** versión de la elección de voz (2 = llegó la voz natural) */
   voiceVer: number;
   sound: boolean;
+  /** flashcard: ocultar el texto de la pregunta y solo oírla, como en la entrevista */
+  listenOnly: boolean;
   /**
    * 'choice' (Aprendiz): siempre opciones para elegir.
-   * 'auto' (Progresivo): opciones → escribir → oral según lo aprendido.
+   * 'auto' (Flashcards): opciones hasta acertarla 3 veces seguidas, luego flashcard.
    * 'typed' (Exacto): siempre escribir.
    */
   answerMode: 'auto' | 'choice' | 'typed';
@@ -122,8 +126,9 @@ export function defaultSave(): SaveData {
       voice: '',
       voiceVer: 2,
       sound: true,
-      answerMode: 'choice',
-      modeVersion: 2,
+      listenOnly: false,
+      answerMode: 'auto',
+      modeVersion: 3,
       state: 'FL',
       rep: '',
       custom: { senators: '', governor: '', capital: '' },
@@ -162,6 +167,12 @@ export const Store = {
         if ((stored.settings?.modeVersion ?? 1) < 2) {
           data.settings.answerMode = 'choice';
           data.settings.modeVersion = 2;
+        }
+        // v3: llegan las flashcards; quien estaba en Aprendiz pasa a Flashcards
+        // (sigue empezando con opciones; solo lo ya aprendido sale en flashcard)
+        if (data.settings.modeVersion < 3) {
+          if (data.settings.answerMode === 'choice') data.settings.answerMode = 'auto';
+          data.settings.modeVersion = 3;
         }
       }
     } catch (e) {

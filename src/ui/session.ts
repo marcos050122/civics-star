@@ -3,7 +3,8 @@ import { grade } from '../core/grade';
 import { finishSession, nextGoal, type SessionSummary } from '../core/rewards';
 import { Sfx } from '../core/sfx';
 import { speak, stopSpeech } from '../core/speech';
-import { cardOf, choicesFor, exerciseFor, record, isWeak, type ExerciseKind } from '../core/srs';
+import { cardOf, choicesFor, demoteToChoice, exerciseFor, record, recordFlash, isWeak, type ExerciseKind, type FlashRating } from '../core/srs';
+import { answerForSpeech } from '../core/speechText';
 import { Store, type Card } from '../core/store';
 import type { Question } from '../data/questions';
 import { bar, clear, confetti, h, L, toTop } from './dom';
@@ -34,6 +35,8 @@ interface Item {
   /** aciertos seguidos en esta sesión (repaso de difíciles) */
   okRow: number;
   study: boolean;
+  /** veces que dijo "no me la sé" en flashcard en esta sesión (a la 2.ª vuelve a opciones) */
+  flashFails: number;
   /** cómo estaba la pregunta antes de responderla (para "mi respuesta era correcta") */
   before?: Card;
 }
@@ -42,7 +45,7 @@ const RETRY_GAP = 3;
 const DRILL_TARGET = 3;
 
 export function runSession(root: HTMLElement, cfg: SessionConfig): void {
-  const queue: Item[] = cfg.questions.map((q) => ({ q, attempts: 0, okRow: 0, study: !!cfg.fresh?.has(q.n) }));
+  const queue: Item[] = cfg.questions.map((q) => ({ q, attempts: 0, okRow: 0, flashFails: 0, study: !!cfg.fresh?.has(q.n) }));
   const total = queue.length;
   const firstResult = new Map<number, boolean>();
   let done = 0;
@@ -97,9 +100,12 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     const mode = Store.get().settings.answerMode;
     // modo Aprendiz: siempre opciones, también en el repaso de difíciles
     if (mode === 'choice') return 'choice';
-    // repaso de difíciles: tras fallar, primero con opciones; luego a escribir
-    if (cfg.drill) return item.okRow === 0 && item.attempts > 0 ? 'choice' : 'typed';
-    return item.attempts > 0 && exerciseFor(item.q) === 'oral' ? 'typed' : exerciseFor(item.q);
+    const base = exerciseFor(item.q);
+    // repaso de difíciles: tras fallar, primero con opciones; luego sin opciones
+    if (cfg.drill) return item.okRow === 0 && item.attempts > 0 ? 'choice' : mode === 'typed' ? 'typed' : 'flash';
+    // flashcard fallada 2 veces en la sesión: se repasa con opciones
+    if (base === 'flash' && item.flashFails >= 2) return 'choice';
+    return base;
   }
 
   function showExercise(item: Item) {
@@ -110,7 +116,7 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     if (cfg.drill && item.okRow > 0) pane.appendChild(h('p', { class: 'eyebrow' }, L(`Acierto ${item.okRow} de ${DRILL_TARGET} seguidos`, `${item.okRow} of ${DRILL_TARGET} in a row`)));
     if (kind === 'choice') choiceExercise(pane, item);
     else if (kind === 'typed') typedExercise(pane, item);
-    else oralExercise(pane, item);
+    else flashExercise(pane, item);
   }
 
   function choiceExercise(pane: HTMLElement, item: Item) {
@@ -184,37 +190,97 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     setTimeout(() => input.focus(), 50);
   }
 
-  /** Como en la entrevista: se escucha, se responde en voz alta y uno mismo se califica con honestidad. */
-  function oralExercise(pane: HTMLElement, item: Item) {
-    const block = questionBlock(item.q, { hideText: true });
-    pane.append(
-      h('p', { class: 'eyebrow' }, L('🎤 Modo entrevista: escucha y responde en voz alta', '🎤 Interview mode: listen and answer out loud')),
-      block,
-    );
-    void speak(item.q.q);
-    const reveal = () => {
-      block.querySelector('.q-en')?.classList.remove('blur');
-      clear(actions);
-      actions.append(
+  /**
+   * Flashcard: la pregunta sin opciones (como el día del examen). Se piensa o se
+   * dice la respuesta en voz alta, se voltea la tarjeta y uno mismo se califica.
+   */
+  function flashExercise(pane: HTMLElement, item: Item) {
+    const card = h('div', { class: 'card flash-card' });
+    pane.append(h('p', { class: 'eyebrow' }, L('🃏 Flashcard: piensa la respuesta', '🃏 Flashcard: think of the answer')), card);
+
+    const front = () => {
+      const listen = Store.get().settings.listenOnly;
+      const block = questionBlock(item.q, { hideText: listen });
+      if (listen) block.querySelector('.q-es')?.classList.add('hide');
+      const showText = () => {
+        block.querySelector('.q-en')?.classList.remove('blur');
+        if (Store.get().settings.showEs) block.querySelector('.q-es')?.classList.remove('hide');
+      };
+      card.replaceChildren(
+        h('span', { class: 'flash-face' }, L('Pregunta', 'Question')),
+        block,
+        h('div', { class: 'flash-tools' },
+          h('button', { class: 'pill-btn', onclick: () => void speak(item.q.q) }, L('🔁 Repetir', '🔁 Repeat')),
+          h('button', {
+            class: `pill-btn${listen ? ' on' : ''}`, 'aria-pressed': String(listen),
+            onclick: () => { Store.get().settings.listenOnly = !listen; Store.save(); front(); },
+          }, listen ? L('👂 Solo oír: sí', '👂 Listen only: on') : L('👂 Solo oír', '👂 Listen only')),
+          listen ? h('button', { class: 'pill-btn', onclick: showText }, L('👁 Ver texto', '👁 Show text')) : null,
+        ),
+        h('p', { class: 'say-hint' }, L('🗣️ Dila en voz alta en inglés, como si el oficial te la preguntara.', '🗣️ Say it out loud in English, as if the officer asked you.')),
+        h('button', { class: 'btn primary big', onclick: reveal }, L('👀 Mostrar respuesta', '👀 Show answer')),
+        h('button', { class: 'link', onclick: () => { clear(pane); typedExercise(pane, item); } }, L('✍️ Prefiero escribirla', '✍️ I’d rather type it')),
+      );
+    };
+
+    const back = () => {
+      card.replaceChildren(
+        h('span', { class: 'flash-face back' }, L('Respuesta', 'Answer')),
+        h('p', { class: 'flash-q', lang: 'en' }, item.q.q),
         answersList(item.q),
-        h('p', { class: 'muted' }, L('¿Lo dijiste bien? Sé honesto: así la app sabe qué repasar.', 'Did you say it right? Be honest — that’s how the app knows what to review.')),
-        h('div', { class: 'row' },
-          h('button', { class: 'btn bad', onclick: () => answered(item, false, 'oral', '') }, L('❌ No lo sabía', '❌ I didn’t know')),
-          h('button', { class: 'btn good', onclick: () => answered(item, true, 'oral', '') }, L('✅ Lo dije bien', '✅ I said it right')),
+        h('p', { class: 'muted center' }, L('¿Cómo te fue? Sé honesto: así sé cuándo volver a preguntártela.', 'How did it go? Be honest — that’s how I know when to ask again.')),
+        h('div', { class: 'rate' },
+          h('button', { class: 'rate-btn again', onclick: () => rate('again') }, h('b', null, '😕'), L('No me la sé', 'Didn’t know'), h('small', null, L('Otra vez hoy', 'Again today'))),
+          h('button', { class: 'rate-btn good', onclick: () => rate('good') }, h('b', null, '🙂'), L('Me la sé', 'I knew it'), h('small', null, L('Más adelante', 'Later'))),
+          h('button', { class: 'rate-btn easy', onclick: () => rate('easy') }, h('b', null, '🤩'), L('Muy bien', 'Easy'), h('small', null, L('Mucho después', 'Much later'))),
         ),
       );
     };
-    const actions = h('div', { class: 'stack' },
-      h('div', { class: 'row' },
-        h('button', { class: 'btn ghost', onclick: () => void speak(item.q.q) }, L('🔁 Repetir', '🔁 Repeat')),
-        h('button', { class: 'btn ghost', onclick: () => block.querySelector('.q-en')?.classList.remove('blur') }, L('👁 Ver texto', '👁 Show text')),
-      ),
-      h('div', { class: 'row' },
-        h('button', { class: 'btn ghost', onclick: () => { clear(pane); typedExercise(pane, item); } }, L('✍️ Prefiero escribir', '✍️ Type instead')),
-        h('button', { class: 'btn primary', onclick: reveal }, L('Ya respondí → ver respuesta', 'I answered → reveal')),
-      ),
-    );
-    pane.appendChild(actions);
+
+    const reveal = () => {
+      stopSpeech();
+      const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (reduce) { back(); void speak(answerForSpeech(answersFor(item.q).a[0] ?? '')); return; }
+      card.classList.add('flip-out');
+      setTimeout(() => {
+        card.classList.remove('flip-out');
+        back();
+        card.classList.add('flip-in');
+        setTimeout(() => card.classList.remove('flip-in'), 260);
+        void speak(answerForSpeech(answersFor(item.q).a[0] ?? ''));
+      }, 170);
+    };
+
+    const rate = (r: FlashRating) => {
+      stopSpeech();
+      const ok = r !== 'again';
+      const first = item.attempts === 0;
+      item.attempts += 1;
+      if (!ok) item.flashFails += 1;
+      if (first) {
+        firstResult.set(item.q.n, ok);
+        recordFlash(item.q.n, r);
+      } else if (!ok && item.flashFails >= 2) demoteToChoice(item.q.n);
+      if (ok) {
+        Sfx.right();
+        return continueAfter(item, true);
+      }
+      Sfx.wrong();
+      card.querySelectorAll('.rate, .muted').forEach((el) => el.remove());
+      const backToChoice = item.flashFails >= 2 || (cardOf(item.q.n)?.box ?? 0) < 3;
+      card.append(
+        h('div', { class: 'feedback ko' },
+          h('div', { class: 'why' }, h('strong', null, L('💡 Para entender', '💡 Why')), h('p', null, Store.get().settings.lang === 'en' ? item.q.whyEn : item.q.why)),
+          h('p', { class: 'muted' }, backToChoice
+            ? L('La repasamos con opciones hasta que la tengas firme. ¡Repítela en voz alta!', 'We’ll review it with options until it sticks. Say it out loud!')
+            : L('Volverá a salir en unas preguntas. ¡Repítela en voz alta!', 'It will come back in a few questions. Say it out loud!')),
+        ),
+        h('button', { class: 'btn primary big', onclick: () => continueAfter(item, false) }, L('Continuar', 'Continue')),
+      );
+    };
+
+    front();
+    void speak(item.q.q);
   }
 
   function answered(item: Item, ok: boolean, kind: ExerciseKind, given: string, matched: number[] = [], canOverride = false) {

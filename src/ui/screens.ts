@@ -74,10 +74,10 @@ export function homeScreen(root: HTMLElement, go: Go): void {
         : null,
       readyForTyping()
         ? h('div', { class: 'notice level-up' },
-            h('p', null, L(`🎓 Ya conoces ${st.known} de ${st.total} preguntas eligiendo entre opciones. ¿Listo para el siguiente nivel? Las que ya sabes te las pedirá escribiendo, como en el examen real.`,
-              `🎓 You know ${st.known} of ${st.total} questions with options. Ready for the next level? Questions you know will be asked as typing, like the real test.`)),
+            h('p', null, L(`🎓 Ya conoces ${st.known} de ${st.total} preguntas eligiendo entre opciones. ¿Listo para el siguiente nivel? Las que ya sabes te las preguntaré en flashcard, sin opciones, como en el examen real.`,
+              `🎓 You know ${st.known} of ${st.total} questions with options. Ready for the next level? Questions you know will come as flashcards, without options, like the real test.`)),
             h('div', { class: 'row' },
-              h('button', { class: 'btn primary', onclick: () => { save.settings.answerMode = 'auto'; Store.save(); toast(L('Modo Progresivo activado 💪 Puedes volver en Ajustes.', 'Progressive mode on 💪')); homeScreen(root, go); } }, L('Sí, subir de nivel', 'Yes, level up')),
+              h('button', { class: 'btn primary', onclick: () => { save.settings.answerMode = 'auto'; Store.save(); toast(L('Modo Flashcards activado 💪 Puedes volver en Ajustes.', 'Flashcards mode on 💪')); homeScreen(root, go); } }, L('Sí, subir de nivel', 'Yes, level up')),
             ))
         : null,
       repMissing ? h('button', { class: 'notice', onclick: () => go('settings') }, L('📝 Falta tu representante (pregunta 29). Tócame para escribirlo.', '📝 Your representative is missing (question 29). Tap to add it.')) : null,
@@ -175,7 +175,7 @@ export function mockScreen(root: HTMLElement, go: Go): void {
           `El oficial te hará hasta ${ask} preguntas en inglés. Apruebas al acertar ${passAt}; termina antes si fallas ${failAt}.`,
           `The officer asks up to ${ask} questions in English. You pass at ${passAt} correct; it ends early at ${failAt} wrong.`)),
         h('p', { class: 'muted' }, Store.get().settings.answerMode === 'choice'
-          ? L('Escucharás cada pregunta (el texto queda oculto, como en la entrevista) y eliges la respuesta. Cuando subas de nivel, la escribirás o la dirás.', 'You’ll hear each question (text hidden) and pick the answer. At the next level you’ll type or say it.')
+          ? L('Escucharás cada pregunta (el texto queda oculto, como en la entrevista) y eliges la respuesta. En modo Flashcards la dirás en voz alta.', 'You’ll hear each question (text hidden) and pick the answer. In Flashcards mode you’ll say it out loud.')
           : L('Escucharás cada pregunta (el texto queda oculto, como en la entrevista). Respóndela escribiendo o en voz alta.', 'You’ll hear each question (text hidden, like the interview). Answer by typing or out loud.')),
         h('button', { class: 'btn primary big', onclick: () => runMock(root, go, ask, passAt, failAt) }, L('Empezar', 'Start')),
       ),
@@ -207,7 +207,7 @@ function runMock(root: HTMLElement, go: Go, ask: number, passAt: number, failAt:
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitTyped(); } });
     const done = (ok: boolean, given: string) => {
       results.push({ q, ok, given });
-      record(q.n, ok, 'oral');
+      record(q.n, ok, 'flash');
       if (ok) Sfx.right(); else Sfx.wrong();
       i++;
       step();
@@ -418,7 +418,7 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
   const set = <K extends keyof typeof s>(k: K, v: (typeof s)[K]) => { s[k] = v; Store.save(); };
   const field = (label: string, control: Node, help?: string) => h('label', { class: 'field' }, h('span', null, label), control, help ? h('small', { class: 'muted' }, help) : null);
   /** interruptor sí/no: el texto a la izquierda y el botón a la derecha */
-  const toggle = (label: string, key: 'showEs' | 'mode65' | 'sound', help?: string) =>
+  const toggle = (label: string, key: 'showEs' | 'mode65' | 'sound' | 'listenOnly', help?: string) =>
     h('label', { class: 'field switch-row' },
       h('span', { class: 'grow' }, h('span', { class: 'sw-label' }, label), help ? h('small', { class: 'muted' }, help) : null),
       h('input', { type: 'checkbox', class: 'switch', role: 'switch', checked: s[key], onchange: (e: Event) => set(key, (e.target as HTMLInputElement).checked) }));
@@ -472,11 +472,12 @@ export function settingsScreen(root: HTMLElement, go: Go): void {
         h('div', { class: 'field' },
           h('span', null, L('Tipo de respuesta', 'Answer type')),
           picker('answer-mode', s.answerMode, [
-            ['choice', L('🟢 Aprendiz', '🟢 Learner'), L('Siempre eliges entre opciones. Para empezar.', 'Always multiple choice. To start.')],
-            ['auto', L('🟡 Progresivo', '🟡 Progressive'), L('Opciones al principio; lo que ya sabes, escribiéndolo o diciéndolo.', 'Choices first; what you know, typed or said.')],
+            ['auto', L('🃏 Flashcards (recomendado)', '🃏 Flashcards (recommended)'), L('Con opciones hasta acertarla 3 veces seguidas; después en flashcard: piensas la respuesta, la ves y te calificas.', 'Choices until you get it right 3 times in a row; then as a flashcard: think, reveal, rate yourself.')],
+            ['choice', L('🟢 Solo opciones', '🟢 Choices only'), L('Siempre eliges entre opciones. Para los primeros días.', 'Always multiple choice. For the first days.')],
             ['typed', L('🔴 Exacto', '🔴 Exact'), L('Siempre escribes la respuesta, como en el examen.', 'Always type the answer, like the test.')],
           ] as const, (v) => { set('answerMode', v); settingsScreen(root, go); }),
-          h('small', { class: 'muted' }, L('Cuando conozcas la mitad, la app te propone subir a Progresivo.', 'The app suggests Progressive when you know half.'))),
+          h('small', { class: 'muted' }, L('En Flashcards también puedes tocar «✍️ Prefiero escribirla» en cualquier tarjeta.', 'In Flashcards you can also tap “✍️ I’d rather type it” on any card.'))),
+        toggle(L('Flashcard: solo oír la pregunta', 'Flashcard: listen only'), 'listenOnly', L('Oculta el texto y solo la escuchas, como en la entrevista. También se cambia desde la tarjeta.', 'Hides the text so you only hear it, like the interview.')),
         toggle(L('Modo 65/20 (solo 20 preguntas)', '65/20 mode (20 questions only)'), 'mode65', L('Para quien tiene 65 años o más y 20 años o más como residente permanente.', 'For age 65+ with 20+ years as a permanent resident.')),
         field(L('Meta diaria (respuestas)', 'Daily goal (answers)'), h('input', { type: 'number', min: 5, max: 200, value: s.dailyGoal, onchange: (e: Event) => set('dailyGoal', Math.max(5, Number((e.target as HTMLInputElement).value) || 20)) })),
         field(L('Fecha de mi examen (opcional)', 'My test date (optional)'), h('input', { type: 'date', value: s.examDate, onchange: (e: Event) => set('examDate', (e.target as HTMLInputElement).value) })),

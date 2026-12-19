@@ -1,5 +1,12 @@
 # Novedades
 
+## 1.6.0
+- ¡Flashcards! Cada pregunta empieza con opciones. Cuando la aciertas 3 veces seguidas, pasa a flashcard: la pregunta sin opciones, como el día del examen.
+- En la flashcard piensas o dices la respuesta en voz alta, tocas «Mostrar respuesta», la tarjeta se voltea y te calificas: 😕 No me la sé, 🙂 Me la sé o 🤩 Muy bien.
+- «No me la sé» la repite en la misma sesión; si la fallas dos veces, vuelve a opciones hasta que la tengas firme. «Muy bien» la guarda para mucho después.
+- La voz lee la pregunta y, al voltear, la respuesta. Con «👂 Solo oír» el texto queda oculto y solo la escuchas, como en la entrevista.
+- Escribir la respuesta sigue disponible: en Ajustes (modo Exacto) o con «✍️ Prefiero escribirla» en cualquier tarjeta.
+
 ## 1.5.0
 - Interfaz renovada. Todas las ventanas tienen botón ✕ para cerrar; en el teléfono suben desde abajo y se cierran deslizándolas hacia abajo o con el botón atrás.
 - Sticker rediseñado: todo cabe sin bajar (nombre, cómo se dice y se escribe en inglés, deletreo, dato y frase en inglés fácil). Pasa al siguiente con las flechas ‹ › o deslizando a los lados.
