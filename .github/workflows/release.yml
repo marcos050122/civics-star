@@ -24,9 +24,9 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with: { node-version: 22, cache: npm }
 
       - run: npm ci
@@ -54,11 +54,8 @@ jobs:
           git diff --exit-code public/content/latest.json || { echo "::error::public/content/latest.json no está al día: corre 'npm run build' y súbelo"; exit 1; }
 
       - if: steps.v.outputs.new == 'true'
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: '21' }
-
-      - if: steps.v.outputs.new == 'true'
-        uses: android-actions/setup-android@v3
 
       - name: Compilar APK firmada
         if: steps.v.outputs.new == 'true'
@@ -70,6 +67,8 @@ jobs:
           echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
           export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
           npx cap sync android
+          # el servidor de GitHub ya trae el SDK de Android; Gradle baja lo que falte
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null || true
           cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
           APK=app/build/outputs/apk/release/app-release.apk
           test -f "$APK" || { echo "::error::La APK no salió firmada"; exit 1; }

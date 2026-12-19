@@ -12,6 +12,8 @@ export default defineConfig({
   plugins: [
     VitePWA({
       registerType: 'autoUpdate',
+      // se registra a mano en main.ts, solo en la versión web (en la APK los archivos ya van dentro)
+      injectRegister: false,
       includeAssets: ['icons/*.png', 'icons/*.svg'],
       workbox: {
         globPatterns: ['**/*.{js,css,html,png,svg,woff2}'],

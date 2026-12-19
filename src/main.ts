@@ -1,6 +1,7 @@
 import '@fontsource/fredoka/500.css';
 import '@fontsource/fredoka/600.css';
 import './styles.css';
+import { Capacitor } from '@capacitor/core';
 import { ContentStore } from './core/content';
 import { canSelfUpdate, checkAppUpdate, pendingRelease } from './core/appUpdate';
 import { rollDay } from './core/rewards';
@@ -66,7 +67,24 @@ function welcome() {
   );
 }
 
+/** Caché sin internet: en la web con service worker; en la APK no hace falta y estorbaría al actualizar. */
+async function setupOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  if (Capacitor.isNativePlatform()) {
+    // versiones anteriores lo registraron dentro de la app: quitarlo para que siempre se vea la versión instalada
+    const regs = await navigator.serviceWorker.getRegistrations();
+    if (regs.length) {
+      await Promise.all(regs.map((r) => r.unregister()));
+      for (const k of await caches.keys()) await caches.delete(k);
+    }
+    return;
+  }
+  const { registerSW } = await import('virtual:pwa-register');
+  registerSW({ immediate: true });
+}
+
 async function boot() {
+  void setupOffline();
   await Store.load();
   await ContentStore.load();
   rollDay();
