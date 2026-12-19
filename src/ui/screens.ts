@@ -10,7 +10,7 @@ import {
 } from '../core/srs';
 import { Store } from '../core/store';
 import { SECTIONS, type Question, type SectionId } from '../data/questions';
-import { bar, clear, confetti, h, isEn, L, modal, pct, toast } from './dom';
+import { bar, clear, confetti, h, isEn, L, modal, pct, toast, toTop } from './dom';
 import { showGift, topBar } from './rewardsUi';
 import { runSession } from './session';
 import { stickerEl } from './sticker';
@@ -193,6 +193,7 @@ function runMock(root: HTMLElement, go: Go, ask: number, passAt: number, failAt:
     if (right >= passAt || wrong >= failAt || i >= qs.length) return end(right >= passAt);
     const q = qs[i];
     clear(root);
+    toTop();
     const block = questionBlock(q, { hideText: true });
     block.querySelector('.q-es')?.classList.add('hide');
     const input = h('textarea', { class: 'answer-input', rows: 2, lang: 'en', autocapitalize: 'off', spellcheck: false, placeholder: L('Escribe tu respuesta en inglés…', 'Type your answer…') });

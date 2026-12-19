@@ -6,7 +6,7 @@ import { speak, stopSpeech } from '../core/speech';
 import { cardOf, choicesFor, exerciseFor, record, isWeak, type ExerciseKind } from '../core/srs';
 import { Store, type Card } from '../core/store';
 import type { Question } from '../data/questions';
-import { bar, clear, confetti, h, L } from './dom';
+import { bar, clear, confetti, h, L, toTop } from './dom';
 import { answersList, questionBlock, studyCard } from './studyCard';
 import { showGift } from './rewardsUi';
 import { stickerEl } from './sticker';
@@ -72,6 +72,7 @@ export function runSession(root: HTMLElement, cfg: SessionConfig): void {
     const item = queue.shift();
     if (!item) return finish();
     clear(screen);
+    toTop();
     screen.appendChild(header());
     if (item.study) return showStudy(item);
     showExercise(item);

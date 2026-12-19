@@ -73,6 +73,12 @@ export function modal(content: Node, opts: { onClose?: () => void; wide?: boolea
   return close;
 }
 
+/** Vuelve al principio de la pantalla (al pasar a otra pregunta). */
+export function toTop(): void {
+  window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  document.scrollingElement?.scrollTo?.(0, 0);
+}
+
 export function toast(text: string, ms = 2400): void {
   const t = h('div', { class: 'toast', role: 'status' }, text);
   document.body.appendChild(t);

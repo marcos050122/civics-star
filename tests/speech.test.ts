@@ -25,6 +25,14 @@ describe('voz A1', () => {
     expect(words('(the) Bill of Rights')).toEqual(['the', 'Bill', 'of', 'Rights']);
   });
   it('limpia paréntesis y comillas', () => {
-    expect(cleanForSpeech('“We the People” (preamble)')).toBe('We the People, preamble');
+    expect(cleanForSpeech('“We the People” (preamble)')).toBe('We the People preamble');
+    expect(cleanForSpeech('Thomas Jefferson (wrote the Declaration of Independence)')).toBe('Thomas Jefferson, wrote the Declaration of Independence');
+  });
+});
+
+describe('números', () => {
+  it('no repite el número entre paréntesis', () => {
+    expect(cleanForSpeech('Twenty-seven (27)')).toBe('Twenty-seven');
+    expect(cleanForSpeech('(the) Constitution')).toBe('the Constitution');
   });
 });

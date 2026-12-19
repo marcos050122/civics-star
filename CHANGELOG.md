@@ -1,5 +1,10 @@
 # Novedades
 
+## 1.3.1
+- Cada pregunta nueva empieza desde arriba (ya no aparece a mitad de la pantalla).
+- Los botones de abajo ya no quedan tapados por los botones de atrás e inicio de Android.
+- La voz ya no repite los números: "Twenty-seven (27)" se dice una sola vez.
+
 ## 1.3.0
 - Voz en inglés nivel A1: habla despacio y en frases cortas con pausas, para entender y copiar la pronunciación. En Ajustes eliges A1, Claro o Entrevista (velocidad real).
 - La app elige la mejor voz en inglés de tu teléfono que funciona sin internet, y puedes probar y escoger otra (mujer u hombre).

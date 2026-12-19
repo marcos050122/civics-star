@@ -106,7 +106,9 @@ async function chosenVoice(): Promise<RawVoice | undefined> {
 export function cleanForSpeech(text: string): string {
   return text
     .replace(/[“”"*]/g, '')
-    .replace(/\(([^)]*)\)/g, ', $1,') // los paréntesis se leen como una pausa
+    .replace(/\s*\(\d[\d,.]*\)/g, '') // "Twenty-seven (27)": el número escrito ya se dice
+    // paréntesis: "(the)" se lee seguido; uno largo, con una pausa
+    .replace(/\(([^)]*)\)/g, (_m, inner: string) => (inner.trim().split(/\s+/).length <= 2 ? ` ${inner} ` : `, ${inner},`))
     .replace(/&/g, ' and ')
     .replace(/\bU\.S\.(?=\s|$|[,?])/g, 'U.S.')
     .replace(/\s+/g, ' ')

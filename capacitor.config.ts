@@ -9,6 +9,11 @@ const config: CapacitorConfig = {
   webDir: 'dist',
   backgroundColor: '#13294b',
   android: { allowMixedContent: false },
+  plugins: {
+    // la app va de borde a borde: Capacitor pasa el tamaño real de la barra de
+    // estado y de los botones de Android (atrás/inicio) como --safe-area-inset-*
+    SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'cover' },
+  },
 };
 
 export default config;
