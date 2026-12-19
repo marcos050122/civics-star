@@ -1,0 +1,84 @@
+# Publica una versión nueva de la app (igual que Control Horario).
+#
+# Cada subida a main: si la versión de package.json todavía no tiene release
+# (etiqueta vX.Y.Z), compila la APK firmada y la publica en Releases con las
+# notas de esa versión en CHANGELOG.md. La app la encuentra en
+# Ajustes → Buscar actualizaciones.
+#
+# Las respuestas (public/content/latest.json) no necesitan release: la app las
+# lee directo de main.
+name: Publicar versión
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+
+      - run: npm ci
+
+      - name: Pruebas
+        run: npm test
+
+      - name: ¿Versión nueva?
+        id: v
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "La versión $VERSION ya está publicada: no se compila."
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            grep -q "^## $VERSION\b" CHANGELOG.md || { echo "::error::Falta la sección '## $VERSION' en CHANGELOG.md"; exit 1; }
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Compilar la web
+        run: |
+          VITE_CHANNEL=github npm run build
+          git diff --exit-code public/content/latest.json || { echo "::error::public/content/latest.json no está al día: corre 'npm run build' y súbelo"; exit 1; }
+
+      - if: steps.v.outputs.new == 'true'
+        uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+
+      - if: steps.v.outputs.new == 'true'
+        uses: android-actions/setup-android@v3
+
+      - name: Compilar APK firmada
+        if: steps.v.outputs.new == 'true'
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE_BASE64" || { echo "::error::Falta el secreto KEYSTORE_BASE64"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          export KEYSTORE_FILE="$RUNNER_TEMP/release.keystore"
+          npx cap sync android
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+          APK=app/build/outputs/apk/release/app-release.apk
+          test -f "$APK" || { echo "::error::La APK no salió firmada"; exit 1; }
+          cp "$APK" "$GITHUB_WORKSPACE/CivicsStar-${{ steps.v.outputs.version }}.apk"
+
+      - name: Publicar release
+        if: steps.v.outputs.new == 'true'
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          V=${{ steps.v.outputs.version }}
+          awk -v v="$V" '$0 ~ "^## "v"( |$)" {f=1; next} /^## / {f=0} f' CHANGELOG.md > notes.md
+          gh release create "v$V" "CivicsStar-$V.apk" --title "Civics Star $V" --notes-file notes.md --latest

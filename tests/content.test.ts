@@ -1,0 +1,107 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+vi.mock('localforage', () => {
+  const mem = new Map<string, unknown>();
+  return { default: { config: () => {}, getItem: async (k: string) => mem.get(k) ?? null, setItem: async (k: string, v: unknown) => void mem.set(k, v), removeItem: async (k: string) => void mem.delete(k) } };
+});
+
+const { QUESTIONS, SECTIONS } = await import('../src/data/questions');
+const { BUNDLED, validateContent, answersFor } = await import('../src/core/content');
+const { currentHolders, OFFICIALS, STATES } = await import('../src/data/officials');
+const { record, cardOf, binomAtLeast, choicesFor, MASTERED_BOX } = await import('../src/core/srs');
+const { Store, defaultSave } = await import('../src/core/store');
+const { COLLECTIONS } = await import('../src/data/stickers');
+
+describe('banco de preguntas', () => {
+  it('tiene las 128 en orden, con traducción completa', () => {
+    expect(QUESTIONS).toHaveLength(128);
+    QUESTIONS.forEach((q, i) => {
+      expect(q.n).toBe(i + 1);
+      expect(q.a.length).toBe(q.aEs.length);
+      if (!q.dyn) expect(q.a.length).toBeGreaterThanOrEqual(q.need ?? 1);
+      expect(q.why.length).toBeGreaterThan(5);
+      expect(SECTIONS.some((s) => s.id === q.sec)).toBe(true);
+    });
+  });
+  it('marca exactamente 20 preguntas 65/20', () => {
+    expect(QUESTIONS.filter((q) => q.s65).map((q) => q.n)).toEqual([2, 7, 12, 20, 30, 36, 38, 39, 44, 52, 61, 66, 74, 78, 86, 94, 113, 115, 121, 126]);
+  });
+  it('todas tienen 3 opciones incorrectas para elegir', () => {
+    for (const q of QUESTIONS) if (!q.dyn) expect((q.wrong ?? []).length, `#${q.n}`).toBeGreaterThanOrEqual(3);
+  });
+  it('el contenido de fábrica es válido', () => expect(validateContent(BUNDLED)).toBe(true));
+  it('rechaza contenido roto', () => {
+    expect(validateContent({ ...BUNDLED, questions: QUESTIONS.slice(0, 10) })).toBe(false);
+    expect(validateContent({ ...BUNDLED, schema: 2 })).toBe(false);
+    expect(validateContent(null)).toBe(false);
+  });
+});
+
+describe('cargos por fecha', () => {
+  it('gobernador de Florida cambia el 5 de enero de 2027', () => {
+    expect(currentHolders(STATES.FL.governor, '2026-12-18')[0].name).toBe('Ron DeSantis');
+    expect(currentHolders(STATES.FL.governor, '2027-01-05')[0].name).toBe('Byron Donalds');
+  });
+  it('Speaker cambia el 3 de enero de 2027', () => {
+    expect(currentHolders(OFFICIALS.speaker, '2027-01-02')[0].name).toBe('Mike Johnson');
+    expect(currentHolders(OFFICIALS.speaker, '2027-03-01')[0].name).toBe('Hakeem Jeffries');
+  });
+  it('representante pide configurarse', () => {
+    const q29 = QUESTIONS.find((q) => q.n === 29)!;
+    expect(answersFor(q29).needsSetup).toBe(true);
+    Store.get().settings.rep = 'Vern Buchanan';
+    expect(answersFor(q29).a).toContain('Buchanan');
+    Store.get().settings.rep = '';
+  });
+});
+
+describe('repetición espaciada', () => {
+  beforeEach(() => { Store.get().cards = {}; });
+  it('con opciones llega a "conocida" (3); escribiendo llega a dominada', () => {
+    for (let i = 0; i < 6; i++) record(1, true, 'choice');
+    expect(cardOf(1)!.box).toBe(3);
+    record(1, true, 'typed');
+    expect(cardOf(1)!.box).toBe(MASTERED_BOX);
+  });
+  it('fallar la baja y la marca difícil', () => {
+    for (let i = 0; i < 4; i++) record(2, true, 'typed');
+    record(2, false, 'typed');
+    expect(cardOf(2)!.box).toBe(1);
+    expect(cardOf(2)!.lapses).toBe(1);
+  });
+  it('opciones incluyen la correcta y 4 en total', () => {
+    for (const q of QUESTIONS.filter((x) => !x.dyn || x.dyn !== 'rep')) {
+      const { options, correct } = choicesFor(q);
+      expect(options).toContain(correct);
+      expect(new Set(options).size, `#${q.n}`).toBe(4);
+    }
+  });
+  it('probabilidad binomial', () => {
+    expect(binomAtLeast(20, 12, 1)).toBeCloseTo(1);
+    expect(binomAtLeast(20, 12, 0.6)).toBeGreaterThan(0.5);
+    expect(binomAtLeast(20, 12, 0.6)).toBeLessThan(0.7);
+  });
+});
+
+describe('modo de respuesta', () => {
+  it('empieza en Aprendiz (solo opciones)', () => {
+    expect(defaultSave().settings.answerMode).toBe('choice');
+  });
+});
+
+describe('stickers de Star Boy', () => {
+  it('se copió el catálogo con sus páginas', () => {
+    expect(COLLECTIONS.length).toBeGreaterThanOrEqual(7);
+    expect(COLLECTIONS[0].stickers.some((s) => s.id === 'perro')).toBe(true);
+  });
+});
+
+describe('actualización de la app', async () => {
+  const { compareVersions } = await import('../src/core/appUpdate');
+  it('compara versiones', () => {
+    expect(compareVersions('1.2.0', '1.1.9')).toBeGreaterThan(0);
+    expect(compareVersions('v1.10.0', '1.9.0')).toBeGreaterThan(0);
+    expect(compareVersions('1.1.0', '1.1.0')).toBe(0);
+    expect(compareVersions('1.0.9', '1.1')).toBeLessThan(0);
+  });
+});

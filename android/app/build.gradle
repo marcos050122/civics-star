@@ -1,0 +1,79 @@
+apply plugin: 'com.android.application'
+
+def androidxAppCompatVersion = rootProject.ext.androidxAppCompatVersion
+def androidxCoordinatorLayoutVersion = rootProject.ext.androidxCoordinatorLayoutVersion
+def coreSplashScreenVersion = rootProject.ext.coreSplashScreenVersion
+def junitVersion = rootProject.ext.junitVersion
+def androidxJunitVersion = rootProject.ext.androidxJunitVersion
+def androidxEspressoCoreVersion = rootProject.ext.androidxEspressoCoreVersion
+
+// Versión: sale de package.json ("1.2.3" → versionCode 10203). Así una sola fuente manda.
+def pkg = new groovy.json.JsonSlurper().parse(file('../../package.json'))
+def appVersion = pkg.version as String
+def (vMaj, vMin, vPat) = appVersion.tokenize('.').collect { it as int } + [0, 0, 0]
+def appVersionCode = vMaj * 10000 + vMin * 100 + vPat
+
+// Firma: en GitHub vienen por variables de entorno (secretos); en esta PC, del archivo
+// de la carpeta de llaves (fuera del repo). Todas las versiones usan la MISMA llave, así
+// cada actualización se instala encima sin borrar el progreso.
+def keyProps = new Properties()
+def keyFile = file(System.getenv('CIVICS_KEY_PROPS') ?: "${System.getProperty('user.home')}/CivicsStar-firma/keystore.properties")
+if (keyFile.exists()) keyFile.withInputStream { keyProps.load(it) }
+def ksPath = System.getenv('KEYSTORE_FILE') ?: keyProps['storeFile']
+def ksPass = System.getenv('KEYSTORE_PASSWORD') ?: keyProps['storePassword']
+
+android {
+    namespace = "com.civicsstar.app"
+    compileSdk = rootProject.ext.compileSdkVersion
+    defaultConfig {
+        applicationId "com.civicsstar.app"
+        minSdkVersion rootProject.ext.minSdkVersion
+        versionCode appVersionCode
+        versionName appVersion
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+        aaptOptions {
+             // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
+             // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
+            ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
+        }
+    }
+    signingConfigs {
+        release {
+            if (ksPath && ksPass) {
+                storeFile file(ksPath)
+                storePassword ksPass
+                keyAlias System.getenv('KEY_ALIAS') ?: (keyProps['keyAlias'] ?: 'civicsstar')
+                keyPassword ksPass
+            }
+        }
+    }
+    buildTypes {
+        release {
+            if (ksPath && ksPass) signingConfig signingConfigs.release
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+}
+
+dependencies {
+    implementation fileTree(include: ['*.jar'], dir: 'libs')
+    implementation "androidx.appcompat:appcompat:$androidxAppCompatVersion"
+    implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
+    implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
+    implementation project(':capacitor-android')
+    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
+    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
+}
+
+apply from: 'capacitor.build.gradle'
+
+try {
+    def servicesJSON = file('google-services.json')
+    if (servicesJSON.text) {
+        apply plugin: 'com.google.gms.google-services'
+    }
+} catch(Exception e) {
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+}
